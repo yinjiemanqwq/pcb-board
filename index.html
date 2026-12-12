@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>焊接板布局</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
+         display:flex; height:100vh; overflow:hidden; }
+
+  /* 左侧元件栏 */
+  #palette { width:172px; flex:none; background:#2c3238; border-right:1px solid #3d444b;
+             overflow-y:auto; padding:6px; }
+  #palette h3 { font-size:11px; color:#8b949e; margin:6px 0 3px; font-weight:normal; letter-spacing:1px; }
+  .part { display:flex; align-items:center; gap:6px; padding:3px 6px; margin-bottom:2px;
+          background:#363d44; border-radius:4px; cursor:grab; font-size:12px; line-height:1.2;
+          border:1px solid transparent; user-select:none; }
+  .part:hover { background:#414a52; border-color:#5a646e; }
+  .part:active { cursor:grabbing; }
+  .part .sw { flex:none; border-radius:2px; }
+
+  /* 右侧主区 */
+  #main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #bar { flex:none; height:46px; background:#2c3238; border-bottom:1px solid #3d444b;
+         display:flex; align-items:center; gap:10px; padding:0 12px; font-size:13px; }
+  button { background:#3b4652; color:#e8eaed; border:1px solid #4d5a67; border-radius:5px;
+           padding:7px 13px; font-size:13px; cursor:pointer; font-family:inherit; }
+  button:hover { background:#48545f; }
+  button.danger { background:#5a3434; border-color:#7a4444; }
+  #hint { color:#8b949e; font-size:12px; margin-left:auto; }
+
+  #stage { flex:1; overflow:auto; display:flex; justify-content:safe center; align-items:flex-start;
+           padding:18px; }
+  #canvasWrap { position:relative; flex:none; box-shadow:0 6px 26px rgba(0,0,0,.55); }
+  #boardImg { display:block; user-select:none; -webkit-user-drag:none; }
+
+  /* 元件 */
+  .comp { position:absolute; cursor:move; user-select:none; touch-action:none; }
+  #canvasWrap { touch-action:none; }
+  .comp.sel { box-shadow:0 0 0 2px #4da3ff; }
+  .comp svg { display:block; pointer-events:none; }
+
+  /* 选中后的操作按钮 */
+  #compTools { position:absolute; display:none; gap:4px; z-index:99999; }
+  #compTools button { padding:6px 12px; font-size:13px; border-radius:5px; }
+  @media (pointer: coarse), (max-width: 900px) {
+    #compTools button { padding:9px 16px; font-size:15px; border-radius:7px; }
+    #palette { width:190px; padding:10px; }
+    #palette h3 { font-size:14px; margin:10px 0 6px; }
+    .part { padding:10px 12px; font-size:16px; margin-bottom:6px; border-radius:7px; gap:10px; }
+    .part .sw { transform:scale(1.25); transform-origin:left center; }
+    #bar button { padding:7px 12px; font-size:13px; white-space:nowrap; flex:none; }
+    #bar { flex-wrap:wrap; height:auto; padding:6px 8px; gap:6px; }
+    #hint { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="palette">
+  <h3>电阻</h3>
+  <div class="part" data-part="res-h"><span class="sw" style="width:30px;height:8px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>卧式电阻</div>
+  <div class="part" data-part="cape2"><span class="sw" style="width:14px;height:22px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:6px"></span>电解电容(二孔)</div>
+  <div class="part" data-part="cap3"><span class="sw" style="width:26px;height:18px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:3px"></span>瓷片电容(三孔)</div>
+  <h3>三极管</h3>
+  <div class="part" data-part="npn"><span class="sw" style="width:22px;height:22px;background:#1d2226;border:1.5px solid #8b949e;border-radius:50%"></span>NPN</div>
+  <div class="part" data-part="pnp"><span class="sw" style="width:22px;height:22px;background:#1d2226;border:1.5px solid #8b949e;border-radius:50%"></span>PNP</div>
+  <div class="part" data-part="dip14x"><span class="sw" style="width:34px;height:16px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>DIP-14</div>
+  <div class="part" data-part="dip16x"><span class="sw" style="width:38px;height:16px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>DIP-16</div>
+  <div class="part" data-part="ne555"><span class="sw" style="width:26px;height:16px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>NE555</div>
+  <div class="part" data-part="sw3"><span class="sw" style="width:20px;height:20px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:3px"></span>开关</div>
+  <div class="part" data-part="jump2"><span class="sw" style="width:12px;height:5px;background:#1a1a1a;border-radius:3px"></span>短接线 2孔</div>
+  <div class="part" data-part="jump3"><span class="sw" style="width:22px;height:5px;background:#1a1a1a;border-radius:3px"></span>短接线 3孔</div>
+  <div class="part" data-part="jump4"><span class="sw" style="width:32px;height:5px;background:#1a1a1a;border-radius:3px"></span>短接线 4孔</div>
+  <div style="display:flex;gap:4px;margin-top:4px">
+    <input id="jumpN" type="number" min="2" max="28" value="5" style="width:52px;background:#1d2226;border:1px solid #4d5a67;color:#e8eaed;border-radius:4px;padding:3px 4px;font-size:12px;text-align:center">
+    <button id="jumpAdd" style="flex:1;padding:3px;font-size:12px">加短接线</button>
+  </div>
+  <h3>二极管</h3>
+  <div class="part" data-part="diode"><span class="sw" style="width:30px;height:10px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>二极管</div>
+  <div class="part" data-part="led2"><span class="sw" style="width:30px;height:10px;background:#d81b1b;border:1.5px solid #2e2b1c;border-radius:2px"></span>LED</div></div></div>
+</div>
+
+<div id="main">
+  <div id="bar">
+    <button id="btnShot">截图保存</button>
+    <button id="btnDel">删除选中</button>
+    <button id="btnClear" class="danger">清空</button>
+    <label style="font-size:12px;color:#8b949e;display:flex;align-items:center;gap:5px;cursor:pointer">
+      <input type="checkbox" id="chkGrid"> 网格
+    </label>
+    <span id="hint">拖动(半格) · 空格旋转 · Delete 删除 · 滚轮缩放 · 中键平移</span>
+  </div>
+  <div id="stage">
+    <div id="canvasWrap">
+      <img id="boardImg" src="board.jpg" alt="板子">
+      <div id="layer"></div>
+      <div id="compTools"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 网格标定（裁剪后图像像素）=====
+// 列号 1..29 的孔心 x，行号 1..28 的孔心 y
+const G = { col1x: 13.33, row1y: 257.0, pitchX: 19.571, pitchY: 19.396, cols: 29, rows: 28 };
+const hx = c => G.col1x + (c - 1) * G.pitchX;
+const hy = r => G.row1y + (r - 1) * G.pitchY;
+const SNAP = 0.5;   // 吸附步长（孔距的倍数）；1 = 整格，0.5 = 半格
+const PX = n => n * G.pitchX;
+const PY = n => n * G.pitchY;
+
+const boardImg = document.getElementById('boardImg');
+const layer    = document.getElementById('layer');
+const wrap     = document.getElementById('canvasWrap');
+const tools    = document.getElementById('compTools');
+let selected = null;
+
+// ===== 元件定义（宽高按实物比例，单位：孔距的倍数）=====
+// pinSpacing: 引脚间隔（几个孔），用于吸附
+const MM = 2.54;   // 一个孔距 = 2.54 mm
+// wmm/hmm = 实物外廓毫米；span = 引脚跨几个孔
+const PARTS = {
+  'res-h': { name:'卧式电阻', wmm:10.2, hmm:2.6, span:4, kind:'res' },
+  'res-v': { name:'立式电阻', wmm:2.6,  hmm:10.2, span:4, kind:'resv' },
+  'cap-c': { name:'瓷片电容', wmm:5.1,  hmm:5.1, span:2, kind:'capc' },
+  'cap-e': { name:'电解电容', wmm:5.0,  hmm:11.0, span:1, kind:'cape' },
+  'cap3':  { name:'瓷片电容', wmm:7.6,  hmm:5.1, span:3, kind:'capc' },
+  'cape2': { name:'电解电容', wmm:2.54, hmm:6.3, span:1, kind:'capep' },
+  'diode': { name:'二极管',   wmm:10.2, hmm:2.6, span:4, kind:'diode' },
+  'led2':  { name:'LED',      wmm:10.2, hmm:2.6, span:4, kind:'led2' },
+  'dip14x':{ name:'DIP-14',   wmm:15.24, hmm:7.62, span:6, kind:'dip14', pins:7 },
+  'dip16x':{ name:'DIP-16',   wmm:17.78, hmm:7.62, span:7, kind:'dip14', pins:8 },
+  'ne555': { name:'NE555',    wmm:10.16, hmm:7.62, span:3, kind:'dip14', pins:4 },
+  'sw3':   { name:'开关',     wmm:5.08,  hmm:5.08, span:2, kind:'sw3' },
+  'jump2': { name:'短接线2',  wmm:2.54,  hmm:2.0, span:1, kind:'jump' },
+  'jump3': { name:'短接线3',  wmm:5.08,  hmm:2.0, span:2, kind:'jump' },
+  'jump4': { name:'短接线4',  wmm:7.62,  hmm:2.0, span:3, kind:'jump' },
+  'led':   { name:'LED',     wmm:5.0,  hmm:8.6, span:1, kind:'led' },
+  'npn':   { name:'NPN',      wmm:5.1,  hmm:4.4, span:2, kind:'npn' },
+  'pnp':   { name:'PNP',      wmm:5.1,  hmm:4.4, span:2, kind:'pnp' },
+  'to92':  { name:'TO-92',   wmm:4.7,  hmm:4.2, span:1, kind:'to92' },
+  'to220': { name:'TO-220',  wmm:10.2, hmm:4.6, span:3, kind:'to220' },
+  'dip4':  { name:'DIP-4(光耦)', wmm:6.4,  hmm:6.4, span:2, kind:'dip', pins:2 },
+  'dip6':  { name:'DIP-6(光耦)', wmm:8.3,  hmm:6.4, span:3, kind:'dip', pins:3 },
+  'dip8':  { name:'DIP-8',     wmm:9.4,  hmm:6.4, span:3, kind:'dip', pins:4 },
+  'dip14': { name:'DIP-14',    wmm:19.0, hmm:6.4, span:7, kind:'dip', pins:7 },
+  'dip16': { name:'DIP-16',    wmm:19.0, hmm:7.5, span:7, kind:'dip', pins:8 },
+  'dip18': { name:'DIP-18',    wmm:22.9, hmm:7.5, span:8, kind:'dip', pins:9 },
+  'dip20': { name:'DIP-20',    wmm:25.9, hmm:7.5, span:9, kind:'dip', pins:10 },
+  'dip24': { name:'DIP-24',    wmm:31.8, hmm:7.5, span:12, kind:'dip', pins:12 },
+  'pot':   { name:'电位器',    wmm:9.5,  hmm:9.5, span:3, kind:'pot' },
+  'pin':   { name:'排针',      wmm:10.0, hmm:2.6, span:4, kind:'pin' },
+  'xtal':  { name:'晶振',      wmm:11.0, hmm:4.5, span:2, kind:'xtal' },
+  'sw':    { name:'轻触开关',  wmm:6.0,  hmm:6.0, span:3, kind:'sw' },
+  'buzz':  { name:'蜂鸣器',    wmm:12.0, hmm:12.0, span:3, kind:'buzz' },
+  'term':  { name:'端子座',    wmm:10.0, hmm:7.0, span:2, kind:'term' },
+  'wire':  { name:'导线',      wmm:10.0, hmm:1.0, span:4, kind:'wire' }
+};
+
+// ===== 画元件外观（电路图符号，尺寸按实物）=====
+function drawPart(kind, w, h, p) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.style.overflow = 'visible';
+  const add = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+
+  const C = '#111111';            // 符号线色
+  const FILL = '#e9e6d8';           // 实心填充
+  const EDGE = '#2e2b1c';           // 描边
+  const EW = 1.5;                  // 描边宽度
+  const LW = 2.4;                  // 线宽
+  const cx = w/2, cy = h/2;
+  const pxX = G.pitchX / 2.54;     // 每毫米多少像素
+  const pxY = G.pitchY / 2.54;
+
+  const pin = (x1,y1,x2,y2) => {
+    // 两端各延长 1.5px，保证视觉上一定碰到孔心（不改变布局坐标）
+    const dx = x2 - x1, dy = y2 - y1;
+    const L = Math.hypot(dx, dy) || 1;
+    const ex = dx / L * 1.5, ey = dy / L * 1.5;
+    return add('line', {x1:x1-ex, y1:y1-ey, x2:x2+ex, y2:y2+ey,
+                        stroke:'#15150f', 'stroke-width':LW*1.15, 'stroke-linecap':'butt'});
+  };
+
+  if (kind === 'res') {
+    // 国标：矩形电阻。体长 6.3mm
+    const bl = 6.3 * pxX, bh = 2.0 * pxY;
+    const bx = cx - bl/2, by = cy - bh/2;
+    pin(0, cy, bx, cy);
+    pin(bx+bl, cy, w, cy);
+    add('rect', {x:bx, y:by, width:bl, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+  }
+  else if (kind === 'resv') {
+    const bl = 6.3 * pxY, bw = 2.0 * pxX;
+    const by = cy - bl/2, bx = cx - bw/2;
+    pin(cx, 0, cx, by);
+    pin(cx, by+bl, cx, h);
+    add('rect', {x:bx, y:by, width:bw, height:bl, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+  }
+  else if (kind === 'capc') {
+    // 无极性：两条平行线
+    const gap = 0.9 * pxX;
+    pin(0, cy, cx - gap/2, cy);
+    pin(cx + gap/2, cy, w, cy);
+    add('line', {x1:cx-gap/2, y1:cy-1.9*pxY, x2:cx-gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.6, 'stroke-linecap':'round'});
+    add('line', {x1:cx+gap/2, y1:cy-1.9*pxY, x2:cx+gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.6, 'stroke-linecap':'round'});
+  }
+  else if (kind === 'capep') {
+    // 和瓷片电容一样的平行板，多一个 + 号标极性
+    const gap = 0.9 * pxX;
+    pin(0, cy, cx - gap/2, cy);
+    pin(cx + gap/2, cy, w, cy);
+    add('line', {x1:cx-gap/2, y1:cy-1.9*pxY, x2:cx-gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.2, 'stroke-linecap':'round'});
+    add('line', {x1:cx+gap/2, y1:cy-1.9*pxY, x2:cx+gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.2, 'stroke-linecap':'round'});
+    add('text', {x:(cx - gap/2) * 0.5, y:cy - 1.5*pxY, 'text-anchor':'middle', 'font-size':13, fill:C,
+                 'font-weight':'bold'}).textContent = '+';
+  }
+  else if (kind === 'cape') {
+    // 有极性：直线 + 弧线，直线侧为负（按板面标记）
+    const gap = 0.9 * pxX;
+    pin(0, cy, cx - gap/2, cy);
+    pin(cx + gap/2, cy, w, cy);
+    add('line', {x1:cx-gap/2, y1:cy-5*pxY, x2:cx-gap/2, y2:cy+5*pxY, stroke:C, 'stroke-width':LW*1.4, 'stroke-linecap':'round'});
+    add('path', {d:`M ${cx+gap/2} ${cy-5*pxY} Q ${cx+gap/2+2.2*pxX} ${cy} ${cx+gap/2} ${cy+5*pxY}`,
+                 fill:'none', stroke:C, 'stroke-width':LW*1.4, 'stroke-linecap':'round'});
+    add('text', {x:cx-gap/2-3.2*pxX, y:cy-4*pxY, 'font-size':9, fill:C, 'font-weight':'bold', 'font-family':'Microsoft YaHei'}).textContent = '+';
+  }
+  else if (kind === 'diode' || kind === 'led2') {
+    // 三角 + 竖线，竖线端为负极。LED 的三角填红，并加两道发光箭头
+    const tl = 2.6 * pxX, th = 2.4 * pxY;
+    const bx = cx - tl/2, by = cy - th/2;
+    const tf = (kind === 'led2') ? '#d81b1b' : FILL;
+    pin(0, cy, bx, cy);
+    pin(bx+tl, cy, w, cy);
+    add('path', {d:`M ${bx} ${by} L ${bx} ${by+th} L ${bx+tl} ${cy} Z`, fill:tf, stroke:EDGE, 'stroke-width':EW});
+    add('line', {x1:bx+tl, y1:by, x2:bx+tl, y2:by+th, stroke:C, 'stroke-width':LW*1.5, 'stroke-linecap':'round'});
+  }
+  else if (kind === 'led') {
+    const tl = 2.6 * pxX, th = 2.4 * pxY;
+    const bx = cx - tl/2, by = cy - th/2;
+    pin(0, cy, bx, cy);
+    pin(bx+tl, cy, w, cy);
+    add('path', {d:`M ${bx} ${by} L ${bx} ${by+th} L ${bx+tl} ${cy} Z`, fill:C, stroke:C, 'stroke-width':0.8});
+    add('line', {x1:bx+tl, y1:by, x2:bx+tl, y2:by+th, stroke:C, 'stroke-width':LW*1.5, 'stroke-linecap':'round'});
+    // 两只发光箭头
+    [[1,0],[1,1]].forEach(([dx,dy]) => {
+      const ax = bx + tl*0.35 + dx*tl*0.45, ay = by - 2.5*pxY + dy*2.6*pxY;
+      add('line', {x1:ax, y1:ay, x2:ax+3.2*pxX, y2:ay-2.4*pxY, stroke:C, 'stroke-width':1.2});
+      add('path', {d:`M ${ax+3.2*pxX} ${ay-2.4*pxY} L ${ax+2.2*pxX} ${ay-2.2*pxY} L ${ax+3.0*pxX} ${ay-1.3*pxY} Z`, fill:C});
+    });
+  }
+  else if (kind === 'npn' || kind === 'pnp') {
+    // 像集成块：矩形本体 + 三个引脚，发射极加箭头。三脚落在同一排的三个孔上。
+    const bx = w * 0.06, bw = w * 0.88;
+    const by = h * 0.04, bh = h * 0.36;
+    const pinY0 = by + bh;                  // 引脚从本体底边出来
+    const xs = [0, w * 0.5, w];               // E B C：三个脚正好落在孔上
+
+    // 三根引脚
+    xs.forEach(function(x){ pin(x, pinY0, x, h); });
+
+    // 本体
+    add('rect', {x:bx, y:by, width:bw, height:bh, rx:2, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+
+    // 型号
+    add('text', {x:w*0.5, y:by + bh*0.62, 'text-anchor':'middle', 'font-size':9,
+                 fill:EDGE, 'font-weight':'bold', 'font-family':'Microsoft YaHei'})
+      .textContent = (kind === 'npn' ? 'NPN' : 'PNP');
+
+    // 发射极箭头（画在最左边那根脚上）
+    const ex = xs[0];
+    const sz = Math.min(w*0.09, h*0.10);
+    const ay = pinY0 + (h - pinY0) * 0.55;
+    if (kind === 'npn') {
+      // 朝外：尖端朝下
+      add('path', {d:`M ${ex} ${ay + sz} L ${ex - sz*0.72} ${ay - sz*0.55} L ${ex + sz*0.72} ${ay - sz*0.55} Z`, fill:C});
+    } else {
+      // 朝内：尖端朝上
+      add('path', {d:`M ${ex} ${ay - sz} L ${ex - sz*0.72} ${ay + sz*0.55} L ${ex + sz*0.72} ${ay + sz*0.55} Z`, fill:C});
+    }
+
+  }
+  else if (kind === 'to92') {
+    // 圆圈 + 三根引脚，中间脚在中间
+    const r = 2.3 * pxX;
+    add('circle', {cx:cx, cy:cy - 0.6*pxY, r:r, fill:'none', stroke:C, 'stroke-width':LW});
+    pin(cx - r*0.75, cy + r*0.55, cx - r*0.75, h);
+    pin(cx,             cy + r,       cx,            h);
+    pin(cx + r*0.75, cy + r*0.55, cx + r*0.75, h);
+    add('line', {x1:cx-r*0.45, y1:cy-0.9*pxY, x2:cx-r*0.45, y2:cy-1.5*pxY, stroke:C, 'stroke-width':1.2});
+    add('line', {x1:cx-r*0.45, y1:cy-1.5*pxY, x2:cx+r*0.15, y2:cy-1.5*pxY, stroke:C, 'stroke-width':1.2});
+  }
+  else if (kind === 'dip14') {
+    // 本体 2 格高 × 7 格长，两边各 7 个引脚，脚距 1 格
+    const n = p.pins || 7;
+    const bh = G.pitchY * 2;                 // 本体宽 = 2 格
+    const by = (h - bh) / 2;
+    const bx = -G.pitchX * 0.5;              // 本体比引脚两端各多出半格
+    const bw = w + G.pitchX;                 // 本体长 = 引脚跨度 + 1 格
+    // 上排引脚
+    for (let i = 0; i < n; i++) {
+      const fx = w * (i / (n - 1));
+      pin(fx, 0, fx, by);
+      pin(fx, by + bh, fx, h);
+    }
+    // 本体
+    add('rect', {x:bx, y:by, width:bw, height:bh, rx:1.5, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    // 缺口（左端）
+    add('path', {d:`M ${bx} ${by + bh*0.34} A ${bh*0.16} ${bh*0.16} 0 0 0 ${bx} ${by + bh*0.66}`,
+                 fill:'none', stroke:EDGE, 'stroke-width':1.2});
+    // 型号
+    add('text', {x:w*0.5, y:by + bh*0.68, 'text-anchor':'middle', 'font-size':9,
+                 fill:EDGE, 'font-weight':'bold'}).textContent = p.name;
+  }
+  else if (kind === 'dip') {
+    // 矩形 + 两侧引脚，缺口在左
+    const bl = Math.min(w, p.wmm * pxX), bh = Math.min(h, p.hmm * pxY);
+    const bx = cx - bl/2, by = cy - bh/2;
+    const n = p.pins || 4;
+    for (let i = 0; i < n; i++) {
+      const fx = bx + (bl / n) * (i + 0.5);
+      pin(fx, by - bh*0.30, fx, by);
+      pin(fx, by + bh, fx, by + bh*0.30);
+    }
+    add('rect', {x:bx, y:by, width:bl, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    add('path', {d:`M ${bx} ${cy-bh*0.16} A ${bh*0.16} ${bh*0.16} 0 0 0 ${bx} ${cy+bh*0.16}`, fill:'none', stroke:C, 'stroke-width':1.3});
+    add('text', {x:cx, y:cy+4, 'text-anchor':'middle', 'font-size':11, fill:C, 'font-family':'Microsoft YaHei'}).textContent = p.name;
+  }
+  else if (kind === 'pot') {
+    // 矩形 + 箭头 + 三脚
+    const bw = 3.6 * pxX, bh = 2.6 * pxY;
+    const bx = cx - bw/2, by = cy - bh/2;
+    add('rect', {x:bx, y:by, width:bw, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    pin(0, cy, bx, cy);
+    pin(bx+bw, cy, w, cy);
+    pin(cx, by+bh, cx, h);
+    add('path', {d:`M ${cx-2.2*pxX} ${by-2.2*pxY} L ${cx+0.8*pxX} ${by-0.4*pxY}`, stroke:C, 'stroke-width':1.4});
+    add('path', {d:`M ${cx+0.8*pxX} ${by-0.4*pxY} L ${cx-0.4*pxX} ${by-0.6*pxY} L ${cx+0.3*pxX} ${by-1.5*pxY} Z`, fill:C});
+  }
+  else if (kind === 'pin') {
+    // 排针：一排小方块
+    const bw = Math.min(w, p.wmm * pxX), bh = 2.0 * pxY;
+    const bx = cx - bw/2, by = cy - bh/2;
+    add('rect', {x:bx, y:by, width:bw, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    const n = Math.max(2, Math.round(bw / G.pitchX));
+    for (let i = 1; i < n; i++) {
+      add('line', {x1:bx + (bw/n)*i, y1:by, x2:bx + (bw/n)*i, y2:by+bh, stroke:C, 'stroke-width':1});
+    }
+  }
+  else if (kind === 'to220') {
+    const bw = Math.min(w, 10.2 * pxX), bh = Math.min(h, 4.6 * pxY);
+    const bx = cx - bw/2, by = cy - bh/2;
+    [0.2, 0.5, 0.8].forEach(f => {
+      const fx = bx + bw*f;
+      pin(fx, by + bh, fx, h);
+    });
+    add('rect', {x:bx, y:by, width:bw, height:bh*0.78, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    add('rect', {x:bx, y:by + bh*0.78, width:bw, height:bh*0.22, fill:'#9aa39a', stroke:EDGE, 'stroke-width':1});
+  }
+  else if (kind === 'sw3') {
+    // 占 3×3 孔，引脚不外伸，内部两个小圆圈当触点
+    const bw = w, bh = h;
+    add('rect', {x:0, y:0, width:bw, height:bh, rx:Math.min(bw,bh)*0.12,
+                 fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    const r = Math.min(bw, bh) * 0.13;
+    [0, bw].forEach(function(cx2){
+      add('circle', {cx:cx2, cy:bh/2, r:r, fill:'none', stroke:C, 'stroke-width':LW});
+    });
+    // 中间一条连线示意
+    add('line', {x1:r*1.1, y1:bh/2, x2:bw - r*1.1, y2:bh/2, stroke:C, 'stroke-width':LW*0.8, 'stroke-dasharray':'3 2'});
+  }
+  else if (kind === 'jump') {
+    // 短接线：两端各一个实心圆点，中间一条粗线
+    const rr = Math.min(h * 0.30, G.pitchX * 0.26);
+    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:'#1a1a1a', 'stroke-width':Math.max(2.4, G.pitchY*0.16), 'stroke-linecap':'round'});
+    add('circle', {cx:0, cy:cy, r:rr, fill:'#1a1a1a'});
+    add('circle', {cx:w, cy:cy, r:rr, fill:'#1a1a1a'});
+  }
+  else if (kind === 'xtal') {
+    const bw = Math.min(w, 11.0 * pxX), bh = Math.min(h, 4.5 * pxY);
+    const bx = cx - bw/2, by = cy - bh/2;
+    add('rect', {x:bx, y:by, width:bw, height:bh, rx:bh*0.4, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    add('line', {x1:bx+bw*0.18, y1:by+bh*0.2, x2:bx+bw*0.18, y2:by+bh*0.8, stroke:C, 'stroke-width':1.6});
+    add('line', {x1:bx+bw*0.82, y1:by+bh*0.2, x2:bx+bw*0.82, y2:by+bh*0.8, stroke:C, 'stroke-width':1.6});
+    pin(0, cy, bx+bw*0.18, cy);
+    pin(bx+bw*0.82, cy, w, cy);
+  }
+  else if (kind === 'sw') {
+    const bw = Math.min(w, 6.0 * pxX), bh = Math.min(h, 6.0 * pxY);
+    const bx = cx - bw/2, by = cy - bh/2;
+    add('rect', {x:bx, y:by, width:bw, height:bh, rx:2, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    add('circle', {cx:cx, cy:cy, r:bw*0.26, fill:'none', stroke:C, 'stroke-width':1.4});
+    pin(bx, cy, 0, cy);
+    pin(bx+bw, cy, w, cy);
+  }
+  else if (kind === 'buzz') {
+    const d = Math.min(w, 12.0 * pxX);
+    const r = d/2;
+    add('circle', {cx:cx, cy:cy, r:r, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    add('circle', {cx:cx, cy:cy, r:r*0.12, fill:EDGE});
+    add('path', {d:`M ${cx-r*0.55} ${cy+r*0.15} A ${r*0.6} ${r*0.6} 0 0 1 ${cx+r*0.55} ${cy+r*0.15}`,
+                 fill:'none', stroke:EDGE, 'stroke-width':1.3});
+    add('text', {x:cx, y:cy+r*0.78, 'text-anchor':'middle', 'font-size':9, fill:EDGE}).textContent = '+';
+  }
+  else if (kind === 'term') {
+    const bw = Math.min(w, 10.0 * pxX), bh = Math.min(h, 7.0 * pxY);
+    const bx = cx - bw/2, by = cy - bh/2;
+    add('rect', {x:bx, y:by, width:bw, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    for (let i = 0; i < 2; i++) {
+      const sx = bx + bw*(i*0.5 + 0.25);
+      add('circle', {cx:sx, cy:cy, r:bw*0.12, fill:'none', stroke:EDGE, 'stroke-width':1.3});
+      add('line', {x1:sx, y1:cy, x2:sx + (i ? 1 : -1)*bw*0.09, y2:cy - bh*0.16, stroke:EDGE, 'stroke-width':1.3});
+    }
+  }
+  else if (kind === 'wire') {
+    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:'#ff7a45', 'stroke-width':2.2, 'stroke-linecap':'round'});
+  }
+  return svg;
+}
+// ===== 添加元件 =====
+let zTop = 10;
+function addPart(type) {
+  const p = PARTS[type];
+  if (!p) return;
+  const el = document.createElement('div');
+  el.className = 'comp';
+  el.dataset.type = type;
+  el.style.width  = (p.span * G.pitchX) + 'px';
+  el.style.height = Math.max(p.hmm * (G.pitchY/2.54), G.pitchY * 0.6) + 'px';
+  el.style.left = hx(6) + 'px';
+  el.style.top  = (hy(6) - parseFloat(el.style.height)/2) + 'px';
+  el.style.zIndex = ++zTop;
+  el.dataset.rot = 0;
+  layer.appendChild(el);
+  layoutPart(el);          // 统一走 layoutPart 出图，保证旋转前后一致
+  bindDrag(el);
+  select(el);
+  return el;
+}
+// ===== 拖动 =====
+let drag = null;
+function bindDrag(el) {
+  el.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    select(el);
+    const r = el.getBoundingClientRect();
+    drag = { el, dx: (e.clientX - r.left) / SCALE, dy: (e.clientY - r.top) / SCALE };
+    el.style.zIndex = ++zTop;
+  });
+}
+
+document.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const wr = wrap.getBoundingClientRect();
+  let x = (e.clientX - wr.left) / SCALE - drag.dx;
+  let y = (e.clientY - wr.top) / SCALE - drag.dy;
+  // 吸附：半格，好微调
+  const w = parseFloat(drag.el.style.width), h = parseFloat(drag.el.style.height);
+  const sx = G.pitchX * SNAP, sy = G.pitchY * SNAP;
+  x = Math.round((x - G.col1x) / sx) * sx + G.col1x;
+  y = Math.round((y + h/2 - G.row1y) / sy) * sy + G.row1y - h/2;
+  drag.el.style.left = x + 'px';
+  drag.el.style.top  = y + 'px';
+  placeTools();
+});
+
+document.addEventListener('mouseup', () => { drag = null; });
+// ===== 触屏：双指缩放 · 选中后才能拖元件 · 否则拖画面 =====
+let tPan = null, tPinch = null, tDragging = null;
+
+function touchPos(t) { return { x: t.clientX, y: t.clientY }; }
+
+wrap.addEventListener('touchstart', function(e) {
+  if (e.touches.length === 2) {
+    // 双指：进入缩放
+    e.preventDefault();
+    tDragging = null; tPan = null;
+    const a = e.touches[0], b = e.touches[1];
+    tPinch = {
+      dist: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY),
+      scale: SCALE,
+      mx: (a.clientX + b.clientX) / 2,
+      my: (a.clientY + b.clientY) / 2
+    };
+    return;
+  }
+  if (e.touches.length !== 1) return;
+  const t = e.touches[0];
+  const hit0 = document.elementFromPoint(t.clientX, t.clientY);
+  if (hit0 && hit0.closest && hit0.closest('#compTools')) return;   // 浮出按钮自己处理
+  const hit = hit0;
+  const el = hit && hit.closest ? hit.closest('.comp') : null;
+
+  if (el && el === selected) {
+    // 已选中的元件 → 拖动它
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    tDragging = { el, dx: (t.clientX - r.left) / SCALE, dy: (t.clientY - r.top) / SCALE };
+    el.style.zIndex = ++zTop;
+  } else if (el) {
+    // 没选中过 → 只选中，不拖
+    select(el);
+  } else {
+    // 空白处 → 取消选中 + 拖画面
+    select(null);
+    tPan = { x: t.clientX, y: t.clientY, l: stageEl.scrollLeft, t: stageEl.scrollTop };
+  }
+}, { passive: false });
+
+wrap.addEventListener('touchmove', function(e) {
+  if (e.touches.length === 2 && tPinch) {
+    e.preventDefault();
+    const a = e.touches[0], b = e.touches[1];
+    const d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+    const next = Math.min(3, Math.max(0.5, tPinch.scale * (d / tPinch.dist)));
+    if (next === SCALE) return;
+    const r = wrap.getBoundingClientRect();
+    const bx = (tPinch.mx - r.left) / SCALE;
+    const by = (tPinch.my - r.top) / SCALE;
+    SCALE = next;
+    wrap.style.transform = 'scale(' + SCALE + ')';
+    applyScaleBox();
+    const r2 = wrap.getBoundingClientRect();
+    stageEl.scrollLeft += (r2.left + bx * SCALE) - tPinch.mx;
+    stageEl.scrollTop  += (r2.top  + by * SCALE) - tPinch.my;
+    return;
+  }
+  if (e.touches.length !== 1) return;
+  const t = e.touches[0];
+
+  if (tDragging) {
+    e.preventDefault();
+    const wr = wrap.getBoundingClientRect();
+    let x = (t.clientX - wr.left) / SCALE - tDragging.dx;
+    let y = (t.clientY - wr.top) / SCALE - tDragging.dy;
+    const w = parseFloat(tDragging.el.style.width), h = parseFloat(tDragging.el.style.height);
+    const sx = G.pitchX * SNAP, sy = G.pitchY * SNAP;
+    x = Math.round((x - G.col1x) / sx) * sx + G.col1x;
+    y = Math.round((y + h/2 - G.row1y) / sy) * sy + G.row1y - h/2;
+    tDragging.el.style.left = x + 'px';
+    tDragging.el.style.top  = y + 'px';
+    placeTools();
+    return;
+  }
+
+  if (tPan) {
+    e.preventDefault();
+    stageEl.scrollLeft = tPan.l - (t.clientX - tPan.x);
+    stageEl.scrollTop  = tPan.t - (t.clientY - tPan.y);
+  }
+}, { passive: false });
+
+wrap.addEventListener('touchend', function(e) {
+  if (e.touches.length === 0) { tPan = null; tPinch = null; tDragging = null; }
+  else if (e.touches.length === 1) { tPinch = null; }   // 从双指变单指，别跳
+}, { passive: false });
+
+
+// ===== 旋转（空格）=====
+// 0/180 横向跨孔，90/270 纵向跨孔。跨孔方向永远是整数个孔。
+function layoutPart(el) {
+  const p = PARTS[el.dataset.type];
+  const r = (parseInt(el.dataset.rot) || 0) % 360;
+  const vert = (r % 180) === 90;
+
+  const oldW = parseFloat(el.style.width)  || 1;
+  const oldH = parseFloat(el.style.height) || 1;
+  const cx0 = (parseFloat(el.style.left) || 0) + oldW/2;
+  const cy0 = (parseFloat(el.style.top)  || 0) + oldH/2;
+
+  const spanH = p.span * G.pitchX;   // 横向跨孔长度
+  const spanV = p.span * G.pitchY;   // 纵向跨孔长度
+  const thickX = Math.max(p.hmm * (G.pitchX/2.54), G.pitchX*0.6);
+  const thickY = Math.max(p.hmm * (G.pitchY/2.54), G.pitchY*0.6);
+
+  const w = vert ? thickX : spanH;
+  const h = vert ? spanV : thickY;
+  el.style.width  = w + 'px';
+  el.style.height = h + 'px';
+
+  // 内容统一按「横向」画，再整体变换
+  el.innerHTML = '';
+  const inner = drawPart(p.kind, spanH, thickY, p);
+  const iw = parseFloat(inner.getAttribute('width'))  || spanH;
+  const ih = parseFloat(inner.getAttribute('height')) || thickY;
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.style.overflow = 'visible';
+  const g = document.createElementNS(ns, 'g');
+  if (vert) {
+    const sc = spanV / iw;   // 横向长度 → 纵向跨距
+    g.setAttribute('transform',
+      `translate(${w/2} ${h/2}) rotate(90) scale(${sc} ${w/ih}) translate(${-iw/2} ${-ih/2})`);
+  } else {
+    const sc = spanH / iw;
+    g.setAttribute('transform',
+      `translate(${w/2} ${h/2}) scale(${sc} ${h/ih}) translate(${-iw/2} ${-ih/2})`);
+  }
+  g.appendChild(inner);
+  svg.appendChild(g);
+  el.appendChild(svg);
+
+  // 吸附：一律整格，保证引脚落在孔上
+  let x, y;
+  if (vert) {
+    x = Math.round((cx0 - G.col1x) / G.pitchX) * G.pitchX + G.col1x - w/2;
+    y = Math.round((cy0 - h/2 - G.row1y) / G.pitchY) * G.pitchY + G.row1y;
+  } else {
+    x = Math.round((cx0 - w/2 - G.col1x) / G.pitchX) * G.pitchX + G.col1x;
+    y = Math.round((cy0 - G.row1y) / G.pitchY) * G.pitchY + G.row1y - h/2;
+  }
+  el.style.left = x + 'px';
+  el.style.top  = y + 'px';
+  placeTools();
+}
+
+function rotateSel() {
+  if (!selected) return;
+  selected.dataset.rot = ((parseInt(selected.dataset.rot) || 0) + 90) % 360;
+  layoutPart(selected);
+}
+// ===== 选中与工具按钮 =====
+function select(el) {
+  if (selected) selected.classList.remove('sel');
+  selected = el;
+  if (el) { el.classList.add('sel'); placeTools(); }
+  else { tools.style.display = 'none'; }
+}
+function placeTools() {
+  if (!selected) { tools.style.display = 'none'; return; }
+  tools.style.display = 'flex';
+  tools.style.left = selected.style.left;
+  const ty = parseFloat(selected.style.top) - 36;
+  tools.style.top = (ty < 2 ? parseFloat(selected.style.top) + parseFloat(selected.style.height) + 6 : ty) + 'px';
+  tools.innerHTML = '';
+  const rot = document.createElement('button');
+  rot.textContent = '旋转';
+  rot.onclick = () => { rotateSel(); };
+  tools.appendChild(rot);
+  const del = document.createElement('button');
+  del.textContent = '删除';
+  del.onclick = () => { selected.remove(); select(null); };
+  tools.appendChild(del);
+}
+
+// ===== 左侧点选 =====
+document.querySelectorAll('.part').forEach(p => {
+  p.addEventListener('click', () => addPart(p.dataset.part));
+});
+
+// ===== 工具栏 =====
+document.getElementById('btnDel').onclick = () => { if (selected) { selected.remove(); select(null); } };
+document.getElementById('btnClear').onclick = () => { layer.innerHTML = ''; select(null); };
+document.getElementById('btnShot').onclick = async () => {
+  // 用 SVG foreignObject 把整块（图 + 元件）导出 PNG
+  const W = boardImg.naturalWidth, H = boardImg.naturalHeight;
+  const clone = wrap.cloneNode(true);
+  clone.style.transform = '';
+  clone.querySelector('#compTools')?.remove();
+  clone.querySelectorAll('.sel').forEach(e => e.classList.remove('sel'));
+  const style = `<style>
+    .comp{position:absolute}
+    .comp svg{display:block}
+  </style>`;
+  const html = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <foreignObject width="100%" height="100%">${style}${html}</foreignObject></svg>`;
+
+  const img = new Image();
+  const blob = new Blob([svg], {type:'image/svg+xml;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#4a5233';
+    ctx.fillRect(0,0,W,H);
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = '焊接板布局.png';
+      a.click();
+    }, 'image/png');
+  };
+  img.src = url;
+};
+
+// 键盘
+document.addEventListener('keydown', e => {
+  if (!selected) return;
+  const step = e.shiftKey ? G.pitchX : G.pitchX * SNAP;
+  let x = parseFloat(selected.style.left), y = parseFloat(selected.style.top);
+  if (e.key === 'Delete' || e.key === 'Backspace') { selected.remove(); select(null); e.preventDefault(); return; }
+  if (e.code === 'Space' || e.key === ' ') { rotateSel(); e.preventDefault(); return; }
+  if (e.key === 'ArrowLeft')  x -= step;
+  if (e.key === 'ArrowRight') x += step;
+  if (e.key === 'ArrowUp')    y -= step;
+  if (e.key === 'ArrowDown')  y += step;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    selected.style.left = x + 'px'; selected.style.top = y + 'px';
+    placeTools(); e.preventDefault();
+  }
+});
+
+// 防止拖动图片
+boardImg.addEventListener('dragstart', e => e.preventDefault());
+
+
+// ===== 网格校正层 =====
+const gridLayer = document.createElement('div');
+gridLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;display:none;z-index:5';
+wrap.appendChild(gridLayer);
+document.getElementById('chkGrid').onchange = e => {
+  gridLayer.style.display = e.target.checked ? 'block' : 'none';
+  if (e.target.checked) drawGrid();
+};
+// 用 ?grid=1 直接打开网格（方便校准）
+if (location.search.includes('grid')) {
+  document.getElementById('chkGrid').checked = true;
+  gridLayer.style.display = 'block';
+  drawGrid();
+}
+function drawGrid() {
+  gridLayer.innerHTML = '';
+  for (let c = 1; c <= G.cols; c++) for (let r = 1; r <= G.rows; r++) {
+    const d = document.createElement('div');
+    d.style.cssText = `position:absolute;left:${hx(c)-1.5}px;top:${hy(r)-1.5}px;width:3px;height:3px;`
+                    + `background:#ff2d55;border-radius:50%;opacity:.85`;
+    gridLayer.appendChild(d);
+  }
+}
+
+// ===== 演示：?demo=1 放一个电阻核对引脚 =====
+if (location.search.includes('demo')) {
+  document.getElementById('chkGrid').checked = true;
+  gridLayer.style.display = 'block';
+  drawGrid();
+  const ce = addPart('cape2');
+  ce.style.left = hx(10) + 'px';
+  ce.style.top  = (hy(8) - ce.offsetHeight/2) + 'px';
+  const c3 = addPart('cap3');
+  c3.style.left = hx(10) + 'px';
+  c3.style.top  = (hy(12) - c3.offsetHeight/2) + 'px';
+}
+
+
+
+
+// ===== 自定义长度短接线 =====
+(function(){
+  const btn = document.getElementById('jumpAdd');
+  const inp = document.getElementById('jumpN');
+  if (!btn || !inp) return;
+  btn.onclick = function() {
+    const n = Math.min(28, Math.max(2, parseInt(inp.value) || 5));
+    const id = 'jumpX' + n;
+    if (!PARTS[id]) {
+      PARTS[id] = { name:'短接线' + n, wmm:(n-1)*2.54, hmm:2.0, span:n-1, kind:'jump' };
+    }
+    addPart(id);
+  };
+})();
+// 缩放后把多出来的宽度/高度补成外边距，否则滚动条只认原始尺寸
+function applyScaleBox() {
+  const w = boardImg.naturalWidth || boardImg.width;
+  const h = boardImg.naturalHeight || boardImg.height;
+  if (!w || !h) return;
+  wrap.style.marginRight  = (w * (SCALE - 1)) + 'px';
+  wrap.style.marginBottom = (h * (SCALE - 1)) + 'px';
+}
+// ===== 滚轮缩放 =====
+let SCALE = 1;
+const stageEl = document.getElementById('stage');
+wrap.style.transformOrigin = 'top left';
+stageEl.addEventListener('wheel', function(e) {
+  if (!e.ctrlKey && !e.shiftKey && !e.altKey) {
+    // 普通滚轮也缩放（滚轮上下 = 放大缩小）
+    e.preventDefault();
+    const before = SCALE;
+    const next = Math.min(3, Math.max(0.5, SCALE * (e.deltaY < 0 ? 1.1 : 1/1.1)));
+    if (next === before) return;
+    // 以鼠标位置为锚点
+    const r = wrap.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / before;
+    const my = (e.clientY - r.top) / before;
+    SCALE = next;
+    wrap.style.transform = 'scale(' + SCALE + ')';
+    applyScaleBox();
+    const r2 = wrap.getBoundingClientRect();
+    stageEl.scrollLeft += (r2.left + mx * SCALE) - e.clientX;
+    stageEl.scrollTop  += (r2.top  + my * SCALE) - e.clientY;
+  }
+}, { passive: false });
+// ===== 右键拖动画面 =====
+let pan = null;
+stageEl.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+stageEl.addEventListener('mousedown', function(e) {
+  if (e.button !== 2 && e.button !== 1) return;   // 右键或中键都能平移
+  e.preventDefault();
+  if (e.button === 1) e.stopPropagation();
+  pan = { x: e.clientX, y: e.clientY, l: stageEl.scrollLeft, t: stageEl.scrollTop };
+  stageEl.style.cursor = 'grabbing';
+});
+window.addEventListener('mousemove', function(e) {
+  if (!pan) return;
+  stageEl.scrollLeft = pan.l - (e.clientX - pan.x);
+  stageEl.scrollTop  = pan.t - (e.clientY - pan.y);
+});
+window.addEventListener('mouseup', function(e) {
+  if ((e.button === 2 || e.button === 1) && pan) { pan = null; stageEl.style.cursor = ''; }
+});</script>
+</body>
+</html>

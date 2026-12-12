@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局 v22</title>
+<title>焊接板布局 v23</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
@@ -247,12 +247,29 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 #props label{ gap:5px; margin-bottom:5px; }
 #props label span{ width:28px; }
 #props input{ padding:4px 6px; font-size:11px; }
-#props .type{ margin-top:5px; font-size:10.5px; }</style></head>
+#props .type{ margin-top:5px; font-size:10.5px; }
+/* ===== 左栏宽度分设备：电脑给足，手机保持窄 ===== */
+@media (min-width: 761px){
+  #palette{ width:152px; padding:7px 6px; }
+  #palette h3{ font-size:10.5px; letter-spacing:.1em; margin:10px 2px 4px; }
+  .part{ padding:5px 6px; font-size:11px; margin-bottom:3px; gap:3px; border-radius:5px; }
+  .part .sw{ zoom:.7; margin-right:3px !important; }
+  #palette #jumpN{ width:42px !important; font-size:10px; padding:2px 3px; }
+  #palette #jumpAdd{ font-size:10px; padding:3px 6px; }
+}
+@media (max-width: 760px){
+  #palette{ width:100px; padding:5px 3px; }
+  #palette h3{ font-size:8.5px; margin:6px 1px 2px; }
+  .part{ padding:3px 3px; font-size:9px; margin-bottom:2px; gap:1px; }
+  .part .sw{ zoom:.5; margin-right:2px !important; }
+  #palette #jumpN{ width:28px !important; font-size:9px; padding:1px 2px; }
+  #palette #jumpAdd{ font-size:9px; padding:2px 2px; }
+}</style></head>
 <body>
   <div id="bar">
     <button id="btnSide" title="收起元件栏">◀</button>
     <span id="brand">焊接板布局</span>
-    <span id="ver" title="当前版本 v22 · 2026-12-13">v22</span>
+    <span id="ver" title="当前版本 v23 · 2026-12-13">v23</span>
     <div class="grp">
       <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
       <button id="btnRedo" title="重做 Ctrl+Y">重做</button>

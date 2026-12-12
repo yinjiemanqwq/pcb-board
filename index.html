@@ -37,6 +37,7 @@
   /* 元件 */
   .comp { position:absolute; cursor:move; user-select:none; touch-action:none; }
   #canvasWrap { touch-action:none; }
+  #stage { touch-action:none; }
   .comp.sel { box-shadow:0 0 0 2px #4da3ff; }
   .comp svg { display:block; pointer-events:none; }
 
@@ -487,7 +488,7 @@ let tPan = null, tPinch = null, tDragging = null;
 
 function touchPos(t) { return { x: t.clientX, y: t.clientY }; }
 
-wrap.addEventListener('touchstart', function(e) {
+stageEl.addEventListener('touchstart', function(e) {
   if (e.touches.length === 2) {
     // 双指：进入缩放
     e.preventDefault();
@@ -524,7 +525,7 @@ wrap.addEventListener('touchstart', function(e) {
   }
 }, { passive: false });
 
-wrap.addEventListener('touchmove', function(e) {
+stageEl.addEventListener('touchmove', function(e) {
   if (e.touches.length === 2 && tPinch) {
     e.preventDefault();
     const a = e.touches[0], b = e.touches[1];
@@ -567,7 +568,7 @@ wrap.addEventListener('touchmove', function(e) {
   }
 }, { passive: false });
 
-wrap.addEventListener('touchend', function(e) {
+stageEl.addEventListener('touchend', function(e) {
   if (e.touches.length === 0) {
     if (tDragging && tDragging.el) {
       const el = tDragging.el;

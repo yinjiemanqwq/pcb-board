@@ -44,16 +44,7 @@
   /* 选中后的操作按钮 */
   #compTools { position:absolute; display:none; gap:4px; z-index:99999; }
   #compTools button { padding:6px 12px; font-size:13px; border-radius:5px; }
-  @media (pointer: coarse), (max-width: 900px) {
-    #compTools button { padding:9px 16px; font-size:15px; border-radius:7px; }
-    #palette { width:214px; padding:12px; }
-    #palette h3 { font-size:14px; margin:10px 0 6px; }
-    .part { padding:18px 14px; font-size:18px; margin-bottom:8px; border-radius:9px; gap:12px; }
-    .part .sw { transform:scale(1.2); transform-origin:left center; margin-right:6px; }
-    #bar button { padding:7px 12px; font-size:13px; white-space:nowrap; flex:none; }
-    #bar { flex-wrap:wrap; height:auto; padding:6px 8px; gap:6px; }
-    #hint { display:none; }
-  }
+  
 </style>
 <style>
 /* 手机端方向盘 */
@@ -66,7 +57,7 @@
 #dpad .b-left  { grid-column:1; grid-row:2; }
 #dpad .b-right { grid-column:3; grid-row:2; }
 #dpad .b-down  { grid-column:2; grid-row:3; }
-@media (max-width: 640px) { #dpad button { width:46px; height:46px; font-size:19px; } }
+
 </style><style>
 /* 元件位号 / 参数标签 */
 .comp .lbl { position:absolute; left:50%; top:100%; transform:translateX(-50%);
@@ -83,7 +74,7 @@
 #props input { flex:1; min-width:0; background:#1d2226; border:1px solid #4d5a67;
   color:#e8eaed; border-radius:4px; padding:4px 6px; font-size:12px; }
 #props .type { color:#6f7982; margin-top:6px; line-height:1.4; }
-@media (max-width: 640px) { #props { width:164px; right:8px; top:48px; padding:8px 10px; } }
+
 </style>
 <style>
 /* ===== 视觉升级（覆盖上面的基础样式）===== */
@@ -177,42 +168,19 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 *::-webkit-scrollbar-thumb:hover{ background:#3d5064; background-clip:content-box; }
 
 @media (max-width: 1420px){ #hint{ display:none; } }
-@media (pointer: coarse), (max-width: 900px){
-  #bar{ height:auto; padding:8px; }
-  #brand{ width:100%; }
-  #bar .grp{ border-left:none; padding-left:0; }
-}
+
 
 /* 手机上输入框字号必须 ≥16px，否则一聚焦浏览器就自动放大 */
+/* 手机输入框必须 ≥16px，否则一聚焦浏览器会放大（只改字号，不改布局） */
 @media (pointer: coarse), (max-width: 900px){
   input, textarea, select { font-size:16px !important; }
-  #props input{ padding:6px 8px; }
-  #timerMin{ width:64px; padding:6px 4px; }
-  #jumpN{ width:62px !important; }
 }
 
 /* 手机 / 窄屏：改成上下结构，左栏变顶部横向条，画布占满宽度 */
-@media (max-width: 760px){
-  body{ flex-direction:column; }
-  #palette{ width:100%; flex:none; max-height:210px; overflow-y:auto;
-            border-right:none; border-bottom:1px solid var(--line); padding:6px 8px;
-            transition:max-height .18s ease, padding .18s ease; }
-  body.side-hidden #palette{ display:none; }
-  #palette h3{ margin:8px 2px 4px; font-size:10px; }
-  .part{ padding:8px 10px; font-size:12.5px; margin-bottom:3px; }
-  .part:hover{ transform:none; }
-  #main{ flex:1; min-height:0; }
-  #bar{ overflow-x:auto; }
-  #stage{ padding:10px; }
-  #props{ left:8px; right:8px; width:auto; top:auto; bottom:176px; }
-  #dpad{ opacity:.72; }
-  #dpad:active, #dpad:hover{ opacity:1; }
-}
+
 /* 桌面：方向盘淡一点，别挡板子 */
-@media (pointer: fine){
-  #dpad{ opacity:.5; transition:opacity .15s; }
-  #dpad:hover{ opacity:1; }
-}
+#dpad{ opacity:.5; transition:opacity .15s; }
+#dpad:hover, #dpad:active{ opacity:1; }
 </style></head>
 <body>
 

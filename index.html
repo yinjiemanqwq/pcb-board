@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局 v14</title>
+<title>焊接板布局 v15</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
@@ -215,7 +215,7 @@ button.danger:hover{ background:#512c2c; color:#fff; }
   <div id="bar">
     <button id="btnSide" title="收起元件栏">◀</button>
     <span id="brand">焊接板布局</span>
-    <span id="ver" title="当前版本 v14 · 2026-12-13">v14</span>
+    <span id="ver" title="当前版本 v15 · 2026-12-13">v15</span>
     <div class="grp">
       <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
       <button id="btnRedo" title="重做 Ctrl+Y">重做</button>
@@ -901,7 +901,7 @@ wrap.addEventListener('touchmove', function(e) {
     e.preventDefault();
     const a = e.touches[0], b = e.touches[1];
     const d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
-    const next = Math.min(3, Math.max(0.5, tPinch.scale * (d / tPinch.dist)));
+    const next = Math.min(3, Math.max(0.12, tPinch.scale * (d / tPinch.dist)));
     if (next === SCALE) return;
     const r = wrap.getBoundingClientRect();
     const bx = (tPinch.mx - r.left) / SCALE;
@@ -1319,12 +1319,34 @@ function applyScaleBox() {
 let SCALE = 1;
 const stageEl = document.getElementById('stage');
 wrap.style.transformOrigin = 'top left';
+
+// 自动适配：把整块板子缩放到刚好装进可视区（最大 1 倍，不会放大）
+function fitBoard() {
+  const W = boardImg.naturalWidth || boardImg.width;
+  const H = boardImg.naturalHeight || boardImg.height;
+  if (!W || !H) return;
+  const st = stageEl.getBoundingClientRect();
+  const availW = Math.max(120, st.width - 20);
+  const availH = Math.max(120, st.height - 20);
+  // 只按宽度适配：桌面端保持 1 倍，窄屏缩到刚好铺满宽度
+  const s = Math.min(1, availW / W);
+  SCALE = Math.max(0.12, s);
+  wrap.style.transform = 'scale(' + SCALE + ')';
+  applyScaleBox();
+}
+// 图加载完再适配一次；窗口尺寸变化也重新适配
+boardImg.addEventListener('load', function(){ setTimeout(fitBoard, 50); });
+let fitTimer = null;
+window.addEventListener('resize', function(){
+  if (fitTimer) clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitBoard, 200);
+});
 stageEl.addEventListener('wheel', function(e) {
   if (!e.ctrlKey && !e.shiftKey && !e.altKey) {
     // 普通滚轮也缩放（滚轮上下 = 放大缩小）
     e.preventDefault();
     const before = SCALE;
-    const next = Math.min(3, Math.max(0.5, SCALE * (e.deltaY < 0 ? 1.1 : 1/1.1)));
+    const next = Math.min(3, Math.max(0.12, SCALE * (e.deltaY < 0 ? 1.1 : 1/1.1)));
     if (next === before) return;
     // 以鼠标位置为锚点
     const r = wrap.getBoundingClientRect();
@@ -1439,6 +1461,7 @@ if (document.readyState === 'loading') {
     }
   } catch (e) { /* 存档坏了就当没有 */ }
   pushHist();
+  fitBoard();
 })();</script>
 <div id="dpad">
   <button class="b-up"    data-dx="0"  data-dy="-1">↑</button>

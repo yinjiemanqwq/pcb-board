@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局</title>
+<title>焊接板布局 v13</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
@@ -132,6 +132,8 @@ body.side-hidden #palette{ display:none; }
         display:flex; align-items:center; gap:8px; letter-spacing:.02em; white-space:nowrap; }
 #brand::before{ content:''; width:8px; height:8px; border-radius:50%;
                 background:var(--accent); box-shadow:0 0 10px var(--accent); }
+#ver{ flex:none; font-size:11.5px; font-weight:700; color:#7ee2a8; background:#12301f;
+      border:1px solid #2f6f4f; border-radius:6px; padding:3px 8px; letter-spacing:.04em; }
 #bar .grp{ display:flex; gap:4px; padding-left:8px; border-left:1px solid var(--line); }
 
 /* 按钮 */
@@ -245,6 +247,7 @@ button.danger:hover{ background:#512c2c; color:#fff; }
   <div id="bar">
     <button id="btnSide" title="收起元件栏">◀</button>
     <span id="brand">焊接板布局</span>
+    <span id="ver" title="当前版本 v13 · 2026-12-13">v13</span>
     <div class="grp">
       <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
       <button id="btnRedo" title="重做 Ctrl+Y">重做</button>

@@ -63,8 +63,8 @@
   <div class="part" data-part="cape2"><span class="sw" style="width:14px;height:22px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:6px"></span>电解电容(二孔)</div>
   <div class="part" data-part="cap3"><span class="sw" style="width:26px;height:18px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:3px"></span>瓷片电容(三孔)</div>
   <h3>三极管</h3>
-  <div class="part" data-part="npn"><span class="sw" style="width:22px;height:22px;background:#1d2226;border:1.5px solid #8b949e;border-radius:50%"></span>NPN</div>
-  <div class="part" data-part="pnp"><span class="sw" style="width:22px;height:22px;background:#1d2226;border:1.5px solid #8b949e;border-radius:50%"></span>PNP</div>
+  <div class="part" data-part="npn"><span class="sw" style="width:24px;height:15px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:12px 12px 0 0"></span>NPN</div>
+  <div class="part" data-part="pnp"><span class="sw" style="width:24px;height:15px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:12px 12px 0 0"></span>PNP</div>
   <div class="part" data-part="dip14x"><span class="sw" style="width:34px;height:16px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>DIP-14</div>
   <div class="part" data-part="dip16x"><span class="sw" style="width:38px;height:16px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>DIP-16</div>
   <div class="part" data-part="ne555"><span class="sw" style="width:26px;height:16px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>NE555</div>
@@ -106,6 +106,16 @@
 const G = { col1x: 13.33, row1y: 257.0, pitchX: 19.571, pitchY: 19.396, cols: 29, rows: 28 };
 const hx = c => G.col1x + (c - 1) * G.pitchX;
 const hy = r => G.row1y + (r - 1) * G.pitchY;
+
+// 照片有轻微透视，左下角这块孔位整体偏一点，单独补偿
+// 可用 ?dx=1.2&dy=0 临时调
+const Q = new URLSearchParams(location.search);
+const LOCAL = { c1: 1, c2: 11, r1: 18, r2: 28,
+                dx: parseFloat(Q.get('dx') || '1.2'),
+                dy: parseFloat(Q.get('dy') || '0') };
+const inLocal = (c, r) => c >= LOCAL.c1 && c <= LOCAL.c2 && r >= LOCAL.r1 && r <= LOCAL.r2;
+const spotX = (c, r) => hx(c) + (inLocal(c, r) ? LOCAL.dx : 0);
+const spotY = (c, r) => hy(r) + (inLocal(c, r) ? LOCAL.dy : 0);
 const SNAP = 0.5;   // 吸附步长（孔距的倍数）；1 = 整格，0.5 = 半格
 const PX = n => n * G.pitchX;
 const PY = n => n * G.pitchY;
@@ -128,7 +138,7 @@ const PARTS = {
   'cap3':  { name:'瓷片电容', wmm:7.6,  hmm:5.1, span:3, kind:'capc' },
   'cape2': { name:'电解电容', wmm:2.54, hmm:6.3, span:1, kind:'capep' },
   'diode': { name:'二极管',   wmm:10.2, hmm:2.6, span:4, kind:'diode' },
-  'led2':  { name:'LED',      wmm:10.2, hmm:2.6, span:4, kind:'led2' },
+  'led2':  { name:'LED',      wmm:2.54, hmm:2.6, span:1, kind:'led2' },
   'dip14x':{ name:'DIP-14',   wmm:15.24, hmm:7.62, span:6, kind:'dip14', pins:7 },
   'dip16x':{ name:'DIP-16',   wmm:17.78, hmm:7.62, span:7, kind:'dip14', pins:8 },
   'ne555': { name:'NE555',    wmm:10.16, hmm:7.62, span:3, kind:'dip14', pins:4 },
@@ -137,8 +147,8 @@ const PARTS = {
   'jump3': { name:'短接线3',  wmm:5.08,  hmm:2.0, span:2, kind:'jump' },
   'jump4': { name:'短接线4',  wmm:7.62,  hmm:2.0, span:3, kind:'jump' },
   'led':   { name:'LED',     wmm:5.0,  hmm:8.6, span:1, kind:'led' },
-  'npn':   { name:'NPN',      wmm:5.1,  hmm:4.4, span:2, kind:'npn' },
-  'pnp':   { name:'PNP',      wmm:5.1,  hmm:4.4, span:2, kind:'pnp' },
+  'npn':   { name:'NPN',      wmm:5.1,  hmm:2.54, span:2, kind:'npn' },
+  'pnp':   { name:'PNP',      wmm:5.1,  hmm:2.54, span:2, kind:'pnp' },
   'to92':  { name:'TO-92',   wmm:4.7,  hmm:4.2, span:1, kind:'to92' },
   'to220': { name:'TO-220',  wmm:10.2, hmm:4.6, span:3, kind:'to220' },
   'dip4':  { name:'DIP-4(光耦)', wmm:6.4,  hmm:6.4, span:2, kind:'dip', pins:2 },
@@ -230,7 +240,7 @@ function drawPart(kind, w, h, p) {
   }
   else if (kind === 'diode' || kind === 'led2') {
     // 三角 + 竖线，竖线端为负极。LED 的三角填红，并加两道发光箭头
-    const tl = 2.6 * pxX, th = 2.4 * pxY;
+    const tl = Math.min(2.6 * pxX, w * 0.55), th = Math.min(2.4 * pxY, h * 0.5);
     const bx = cx - tl/2, by = cy - th/2;
     const tf = (kind === 'led2') ? '#d81b1b' : FILL;
     pin(0, cy, bx, cy);
@@ -239,7 +249,7 @@ function drawPart(kind, w, h, p) {
     add('line', {x1:bx+tl, y1:by, x2:bx+tl, y2:by+th, stroke:C, 'stroke-width':LW*1.5, 'stroke-linecap':'round'});
   }
   else if (kind === 'led') {
-    const tl = 2.6 * pxX, th = 2.4 * pxY;
+    const tl = Math.min(2.6 * pxX, w * 0.55), th = Math.min(2.4 * pxY, h * 0.5);
     const bx = cx - tl/2, by = cy - th/2;
     pin(0, cy, bx, cy);
     pin(bx+tl, cy, w, cy);
@@ -253,35 +263,22 @@ function drawPart(kind, w, h, p) {
     });
   }
   else if (kind === 'npn' || kind === 'pnp') {
-    // 像集成块：矩形本体 + 三个引脚，发射极加箭头。三脚落在同一排的三个孔上。
-    const bx = w * 0.06, bw = w * 0.88;
-    const by = h * 0.04, bh = h * 0.36;
-    const pinY0 = by + bh;                  // 引脚从本体底边出来
-    const xs = [0, w * 0.5, w];               // E B C：三个脚正好落在孔上
-
-    // 三根引脚
-    xs.forEach(function(x){ pin(x, pinY0, x, h); });
-
-    // 本体
-    add('rect', {x:bx, y:by, width:bw, height:bh, rx:2, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-
-    // 型号
-    add('text', {x:w*0.5, y:by + bh*0.62, 'text-anchor':'middle', 'font-size':9,
-                 fill:EDGE, 'font-weight':'bold', 'font-family':'Microsoft YaHei'})
-      .textContent = (kind === 'npn' ? 'NPN' : 'PNP');
-
-    // 发射极箭头（画在最左边那根脚上）
-    const ex = xs[0];
-    const sz = Math.min(w*0.09, h*0.10);
-    const ay = pinY0 + (h - pinY0) * 0.55;
-    if (kind === 'npn') {
-      // 朝外：尖端朝下
-      add('path', {d:`M ${ex} ${ay + sz} L ${ex - sz*0.72} ${ay - sz*0.55} L ${ex + sz*0.72} ${ay - sz*0.55} Z`, fill:C});
-    } else {
-      // 朝内：尖端朝上
-      add('path', {d:`M ${ex} ${ay - sz} L ${ex - sz*0.72} ${ay + sz*0.55} L ${ex + sz*0.72} ${ay + sz*0.55} Z`, fill:C});
-    }
-
+    // TO-92 实物形状：直边 + 半圆顶，底边三个焊盘
+    // 左＝实心点（发射极）、中＝空心圆（基极）、右＝长圆（集电极）
+    const yb = h - 1;
+    const y1 = yb - Math.max(2, h * 0.10);
+    const rx = w / 2, ry = Math.min(w * 0.30, y1 - 0.5);
+    add('path', {d:`M 0 ${yb} L 0 ${y1} A ${rx} ${ry} 0 0 1 ${w} ${y1} L ${w} ${yb} Z`,
+                 fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    const pr = Math.min(w * 0.055, h * 0.17);
+    add('circle', {cx:0, cy:yb, r:pr, fill:EDGE});                       // 发射极 实心
+    add('circle', {cx:w/2, cy:yb, r:pr, fill:'none', stroke:EDGE, 'stroke-width':EW});  // 基极 空心
+    add('rect', {x:w - pr*1.6, y:yb - pr*0.85, width:pr*2.6, height:pr*1.7,
+                 rx:pr*0.8, fill:'none', stroke:EDGE, 'stroke-width':EW});               // 集电极 长圆
+    // 型号标在壳内
+    add('text', {x:w/2, y:yb - Math.max(4, h*0.30), 'text-anchor':'middle',
+                 'font-size':Math.max(7, h*0.30), fill:EDGE, 'font-weight':'bold'})
+      .textContent = (kind === 'npn' ? '8050' : '8550');
   }
   else if (kind === 'to92') {
     // 圆圈 + 三根引脚，中间脚在中间
@@ -734,7 +731,7 @@ function drawGrid() {
   gridLayer.innerHTML = '';
   for (let c = 1; c <= G.cols; c++) for (let r = 1; r <= G.rows; r++) {
     const d = document.createElement('div');
-    d.style.cssText = `position:absolute;left:${hx(c)-1.5}px;top:${hy(r)-1.5}px;width:3px;height:3px;`
+    d.style.cssText = `position:absolute;left:${spotX(c,r)-1.5}px;top:${spotY(c,r)-1.5}px;width:3px;height:3px;`
                     + `background:#ff2d55;border-radius:50%;opacity:.85`;
     gridLayer.appendChild(d);
   }
@@ -745,6 +742,8 @@ if (location.search.includes('demo')) {
   document.getElementById('chkGrid').checked = true;
   gridLayer.style.display = 'block';
   drawGrid();
+  const q1 = addPart('npn'); q1.style.left = hx(6) + 'px'; q1.style.top = (hy(7) - q1.offsetHeight) + 'px';
+  const q2 = addPart('pnp'); q2.style.left = hx(10) + 'px'; q2.style.top = (hy(7) - q2.offsetHeight) + 'px';
   const ce = addPart('cape2');
   ce.style.left = hx(10) + 'px';
   ce.style.top  = (hy(8) - ce.offsetHeight/2) + 'px';
@@ -818,6 +817,55 @@ window.addEventListener('mousemove', function(e) {
 });
 window.addEventListener('mouseup', function(e) {
   if ((e.button === 2 || e.button === 1) && pan) { pan = null; stageEl.style.cursor = ''; }
-});</script>
+});
+// ===== 校准面板：?cal=1 =====
+if (location.search.includes('cal')) {
+  document.getElementById('chkGrid').checked = true;
+  gridLayer.style.display = 'block';
+  drawGrid();
+
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;background:#2c3238;'
+   + 'border:1px solid #4d5a67;border-radius:8px;padding:12px 14px;font-size:12px;'
+   + 'color:#cfd6dd;width:240px;max-width:80vw';
+  box.innerHTML = '<div style="font-weight:bold;margin-bottom:8px;color:#9fc7f5">网格校准</div>'
+    + '<button id="calPick" style="width:100%;padding:8px;font-size:13px;background:#2f6f4f;border-color:#3d8f66">点孔校准（三下）</button>'
+    + '<div id="calTip" style="margin-top:8px;color:#8b949e;line-height:1.5">点按钮，然后依次点三个孔的中心。</div>';
+  document.body.appendChild(box);
+
+  let picks = [], picking = false;
+  const tip = box.querySelector('#calTip');
+  const btn = box.querySelector('#calPick');
+
+  btn.onclick = function() {
+    picking = true; picks = [];
+    btn.textContent = '请点：第 1 列最上面的孔';
+    tip.textContent = '点在孔心正中。';
+    wrap.style.cursor = 'crosshair';
+  };
+
+  wrap.addEventListener('click', function(ev) {
+    if (!picking) return;
+    const r = boardImg.getBoundingClientRect();
+    picks.push({ x: ev.clientX - r.left, y: ev.clientY - r.top });
+    if (picks.length === 1) {
+      btn.textContent = '请点：第 29 列同一行的孔';
+    } else if (picks.length === 2) {
+      G.col1x = picks[0].x;
+      G.pitchX = (picks[1].x - picks[0].x) / (G.cols - 1);
+      G.row1y = picks[0].y;
+      btn.textContent = '请点：第 1 列最下面的孔';
+    } else {
+      G.pitchY = (picks[2].y - picks[0].y) / (G.rows - 1);
+      picking = false;
+      wrap.style.cursor = '';
+      btn.textContent = '点孔校准（三下）';
+      tip.innerHTML = 'col1x=' + G.col1x.toFixed(1) + ' row1y=' + G.row1y.toFixed(1)
+        + '<br>pitchX=' + G.pitchX.toFixed(3) + ' pitchY=' + G.pitchY.toFixed(3)
+        + '<br><b style="color:#ffe9a8">把这四个数发给本鱼</b>';
+    }
+    drawGrid();
+  });
+}</script>
 </body>
 </html>

@@ -30,7 +30,7 @@
   #hint { color:#8b949e; font-size:12px; margin-left:auto; }
 
   #stage { flex:1; overflow:auto; display:flex; justify-content:safe center; align-items:flex-start;
-           padding:18px; }
+           padding:140px 18px 18px; }
   #canvasWrap { position:relative; flex:none; box-shadow:0 6px 26px rgba(0,0,0,.55); }
   #boardImg { display:block; user-select:none; -webkit-user-drag:none; }
 
@@ -45,10 +45,10 @@
   #compTools button { padding:6px 12px; font-size:13px; border-radius:5px; }
   @media (pointer: coarse), (max-width: 900px) {
     #compTools button { padding:9px 16px; font-size:15px; border-radius:7px; }
-    #palette { width:190px; padding:10px; }
+    #palette { width:214px; padding:12px; }
     #palette h3 { font-size:14px; margin:10px 0 6px; }
-    .part { padding:10px 12px; font-size:16px; margin-bottom:6px; border-radius:7px; gap:10px; }
-    .part .sw { transform:scale(1.25); transform-origin:left center; }
+    .part { padding:18px 14px; font-size:18px; margin-bottom:8px; border-radius:9px; gap:12px; }
+    .part .sw { transform:scale(1.2); transform-origin:left center; margin-right:6px; }
     #bar button { padding:7px 12px; font-size:13px; white-space:nowrap; flex:none; }
     #bar { flex-wrap:wrap; height:auto; padding:6px 8px; gap:6px; }
     #hint { display:none; }
@@ -465,7 +465,23 @@ document.addEventListener('mousemove', e => {
   placeTools();
 });
 
-document.addEventListener('mouseup', () => { drag = null; });
+document.addEventListener('mouseup', () => {
+  if (drag && drag.el) {
+    // 松手后整格归位，保证引脚落回孔上
+    const el = drag.el;
+    const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+    const r = (parseInt(el.dataset.rot) || 0) % 360;
+    const vert = (r % 180) === 90;
+    const x0 = parseFloat(el.style.left), y0 = parseFloat(el.style.top);
+    if (vert) {
+      el.style.top = Math.round((y0 - G.row1y) / G.pitchY) * G.pitchY + G.row1y + 'px';
+    } else {
+      el.style.left = Math.round((x0 - G.col1x) / G.pitchX) * G.pitchX + G.col1x + 'px';
+    }
+    placeTools();
+  }
+  drag = null;
+});
 // ===== 触屏：双指缩放 · 选中后才能拖元件 · 否则拖画面 =====
 let tPan = null, tPinch = null, tDragging = null;
 
@@ -552,7 +568,18 @@ wrap.addEventListener('touchmove', function(e) {
 }, { passive: false });
 
 wrap.addEventListener('touchend', function(e) {
-  if (e.touches.length === 0) { tPan = null; tPinch = null; tDragging = null; }
+  if (e.touches.length === 0) {
+    if (tDragging && tDragging.el) {
+      const el = tDragging.el;
+      const r = (parseInt(el.dataset.rot) || 0) % 360;
+      const vert = (r % 180) === 90;
+      const x0 = parseFloat(el.style.left), y0 = parseFloat(el.style.top);
+      if (vert) el.style.top  = Math.round((y0 - G.row1y) / G.pitchY) * G.pitchY + G.row1y + 'px';
+      else      el.style.left = Math.round((x0 - G.col1x) / G.pitchX) * G.pitchX + G.col1x + 'px';
+      placeTools();
+    }
+    tPan = null; tPinch = null; tDragging = null;
+  }
   else if (e.touches.length === 1) { tPinch = null; }   // 从双指变单指，别跳
 }, { passive: false });
 

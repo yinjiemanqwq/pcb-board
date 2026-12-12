@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局 v21</title>
+<title>焊接板布局 v22</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
@@ -239,12 +239,20 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 #palette{ grid-area:palette; }
 #main{ grid-area:stage; min-width:0; min-height:0; overflow:hidden;
        display:flex; flex-direction:column; }
-#stage{ flex:1 1 auto; min-height:0; overflow:auto; }</style></head>
+#stage{ flex:1 1 auto; min-height:0; overflow:auto; }
+/* ===== 左栏图标改用 zoom（会真正占用布局宽度，不再压到文字）+ 属性面板调小 ===== */
+.part .sw{ transform:none !important; zoom:.5; margin-right:3px !important; }
+#props{ width:168px; padding:8px 10px; font-size:11px; }
+#props .t{ font-size:11px; margin-bottom:6px; }
+#props label{ gap:5px; margin-bottom:5px; }
+#props label span{ width:28px; }
+#props input{ padding:4px 6px; font-size:11px; }
+#props .type{ margin-top:5px; font-size:10.5px; }</style></head>
 <body>
   <div id="bar">
     <button id="btnSide" title="收起元件栏">◀</button>
     <span id="brand">焊接板布局</span>
-    <span id="ver" title="当前版本 v21 · 2026-12-13">v21</span>
+    <span id="ver" title="当前版本 v22 · 2026-12-13">v22</span>
     <div class="grp">
       <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
       <button id="btnRedo" title="重做 Ctrl+Y">重做</button>

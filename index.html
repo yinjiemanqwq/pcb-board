@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局 v15</title>
+<title>焊接板布局 v17</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
@@ -181,7 +181,30 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 /* 桌面：方向盘淡一点，别挡板子 */
 #dpad{ opacity:.5; transition:opacity .15s; }
 #dpad:hover, #dpad:active{ opacity:1; }
-</style></head>
+
+/* ===== 窄屏顶栏适配：缩小按钮 + 允许换行，保证都点得到 ===== */
+@media (max-width: 760px){
+  #bar{ height:auto; min-height:44px; padding:5px 6px; gap:5px;
+        flex-wrap:wrap; overflow:visible; white-space:nowrap; }
+  #bar button{ padding:5px 8px; font-size:11.5px; border-radius:6px; }
+  #bar .grp{ gap:3px; padding-left:5px; }
+  #brand{ font-size:12px; gap:5px; padding-right:2px; }
+  #brand::before{ width:6px; height:6px; box-shadow:0 0 6px var(--accent); }
+  #ver{ font-size:10px; padding:2px 5px; }
+  #btnSide{ padding:5px 7px; font-size:11px; }
+  .chk{ font-size:11.5px; padding-left:5px; gap:4px; }
+  #timerDisp{ font-size:13px; padding:4px 7px; min-width:56px; }
+  #timerMin{ width:58px; padding:5px 3px; }
+  #stage{ padding:8px; }
+}
+/* ===== 左栏元件区更紧凑（整体调小）===== */
+#palette{ width:150px; padding:8px 6px; }
+#palette h3{ font-size:10px; letter-spacing:.1em; margin:10px 3px 4px; }
+.part{ padding:5px 7px; font-size:11.5px; margin-bottom:3px; border-radius:6px; gap:5px; }
+.part .sw{ transform:scale(.85); transform-origin:left center; margin-right:4px; }
+#palette #jumpN{ width:44px !important; padding:2px 3px; }
+#palette #jumpAdd{ font-size:11px; padding:3px 6px; }
+#palette > div{ gap:4px !important; margin-top:3px !important; }</style></head>
 <body>
 
 <div id="palette">
@@ -215,7 +238,7 @@ button.danger:hover{ background:#512c2c; color:#fff; }
   <div id="bar">
     <button id="btnSide" title="收起元件栏">◀</button>
     <span id="brand">焊接板布局</span>
-    <span id="ver" title="当前版本 v15 · 2026-12-13">v15</span>
+    <span id="ver" title="当前版本 v17 · 2026-12-13">v17</span>
     <div class="grp">
       <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
       <button id="btnRedo" title="重做 Ctrl+Y">重做</button>

@@ -56,7 +56,7 @@
 </style>
 <style>
 /* 手机端方向盘 */
-#dpad { display:none; position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+#dpad { display:grid; position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
         z-index:10000; grid-template-columns:repeat(3,50px); grid-template-rows:repeat(3,50px); gap:3px; }
 #dpad button { width:50px; height:50px; border-radius:10px; font-size:21px; padding:0;
                background:#3a424b; border:1px solid #57616c; color:#e8eaed; touch-action:manipulation; }
@@ -65,7 +65,143 @@
 #dpad .b-left  { grid-column:1; grid-row:2; }
 #dpad .b-right { grid-column:3; grid-row:2; }
 #dpad .b-down  { grid-column:2; grid-row:3; }
-@media (pointer: coarse), (max-width: 900px) { #dpad { display:grid; } }
+@media (max-width: 640px) { #dpad button { width:46px; height:46px; font-size:19px; } }
+</style><style>
+/* 元件位号 / 参数标签 */
+.comp .lbl { position:absolute; left:50%; top:100%; transform:translateX(-50%);
+  font-size:9px; line-height:1.15; color:#ffe9a8; white-space:nowrap;
+  pointer-events:none; text-align:center;
+  text-shadow:0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
+/* 属性面板 */
+#props { position:fixed; right:12px; top:56px; z-index:10001; display:none;
+  background:#2c3238; border:1px solid #4d5a67; border-radius:8px;
+  padding:10px 12px; font-size:12px; color:#cfd6dd; width:196px; }
+#props .t { font-weight:bold; color:#9fc7f5; margin-bottom:8px; }
+#props label { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+#props label span { width:34px; color:#8b949e; flex:none; }
+#props input { flex:1; min-width:0; background:#1d2226; border:1px solid #4d5a67;
+  color:#e8eaed; border-radius:4px; padding:4px 6px; font-size:12px; }
+#props .type { color:#6f7982; margin-top:6px; line-height:1.4; }
+@media (max-width: 640px) { #props { width:164px; right:8px; top:48px; padding:8px 10px; } }
+</style>
+<style>
+/* ===== 视觉升级（覆盖上面的基础样式）===== */
+:root{
+  --bg:#0f1216; --panel:#161b21; --panel2:#1c232b; --line:#28313c;
+  --txt:#e6ebf1; --dim:#8492a3; --accent:#4c9aff;
+}
+body{
+  background:radial-gradient(1200px 700px at 70% -10%, #1b2530 0%, var(--bg) 55%);
+  color:var(--txt);
+}
+
+/* 左侧元件栏 */
+#palette{ width:186px; background:var(--panel); border-right:1px solid var(--line); padding:10px 8px;
+          transition:width .18s ease, padding .18s ease; }
+body.side-hidden #palette{ display:none; }
+#btnSide{ padding:7px 9px; font-size:12px; line-height:1; color:#9fb2c6; }
+#btnSide:hover{ color:#fff; }
+
+/* 计时器 */
+.timer-grp{ align-items:center; }
+#timerDisp{ font-variant-numeric:tabular-nums; font-size:14px; font-weight:600;
+            color:#cfd8e3; padding:4px 9px; border-radius:6px; background:#0f141a;
+            border:1px solid #2b3743; cursor:pointer; user-select:none;
+            min-width:62px; text-align:center; letter-spacing:.5px; }
+#timerDisp:hover{ border-color:#44566a; }
+#timerDisp.on{ color:#7ee2a8; border-color:#2f6f4f; }
+#timerMin{ width:52px; background:#0d1116; border:1px solid #2b3743; color:#d5dee9;
+           border-radius:6px; padding:5px 4px; font-size:12px; text-align:center; font-family:inherit; }
+#timerMin:focus{ outline:none; border-color:var(--accent); }
+
+#palette h3{ font-size:11px; color:var(--dim); letter-spacing:.14em; margin:14px 4px 6px; }
+#palette h3:first-child{ margin-top:2px; }
+.part{ background:var(--panel2); border:1px solid transparent; border-radius:7px;
+       padding:7px 9px; margin-bottom:4px; font-size:12.5px; color:#cfd8e3;
+       transition:background .12s, border-color .12s, transform .08s; }
+.part:hover{ background:#243040; border-color:#35506e; color:#fff; transform:translateX(2px); }
+.part:active{ cursor:grabbing; transform:scale(.985); }
+
+/* 顶栏 */
+#bar{ height:52px; background:rgba(22,27,33,.94); border-bottom:1px solid var(--line);
+      gap:8px; padding:0 14px; overflow-x:auto; white-space:nowrap; }
+#bar button{ flex:none; white-space:nowrap; }
+#bar .chk{ flex:none; white-space:nowrap; }
+#brand{ font-size:14px; font-weight:600; color:#fff; padding-right:6px; flex:none;
+        display:flex; align-items:center; gap:8px; letter-spacing:.02em; white-space:nowrap; }
+#brand::before{ content:''; width:8px; height:8px; border-radius:50%;
+                background:var(--accent); box-shadow:0 0 10px var(--accent); }
+#bar .grp{ display:flex; gap:4px; padding-left:8px; border-left:1px solid var(--line); }
+
+/* 按钮 */
+button{ background:#222c37; color:#d5dee9; border:1px solid #33404e; border-radius:7px;
+        padding:7px 12px; font-size:12.5px;
+        transition:background .12s, border-color .12s, transform .06s; }
+button:hover{ background:#2c3947; border-color:#44566a; color:#fff; }
+button:active{ transform:translateY(1px); }
+button:disabled{ opacity:.35; cursor:default; transform:none; }
+button:disabled:hover{ background:#222c37; border-color:#33404e; color:#d5dee9; }
+button.primary{ background:linear-gradient(180deg,#3f8ff0,#2f74d0); border-color:#4c9aff;
+                color:#fff; font-weight:600; }
+button.primary:hover{ background:linear-gradient(180deg,#57a2ff,#3a82e0); }
+button.danger{ background:#3d2222; border-color:#6b3434; color:#f0c4c4; }
+button.danger:hover{ background:#512c2c; color:#fff; }
+.chk{ font-size:12.5px; color:var(--dim); display:flex; align-items:center; gap:6px;
+      cursor:pointer; padding-left:8px; border-left:1px solid var(--line); }
+.chk input{ accent-color:var(--accent); }
+#hint{ color:#5f6b7a; font-size:11.5px; margin-left:auto; white-space:nowrap; flex:none; }
+
+/* 画布 */
+#stage{ padding:20px; }
+#canvasWrap{ border-radius:10px;
+             box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); }
+.comp.sel{ box-shadow:0 0 0 1.5px var(--accent), 0 0 14px rgba(76,154,255,.55); border-radius:2px; }
+#compTools button{ padding:6px 11px; }
+
+/* 属性面板 */
+#props{ background:rgba(22,27,33,.97); border:1px solid var(--line); border-radius:10px;
+        box-shadow:0 12px 30px rgba(0,0,0,.5); }
+#props .t{ color:#cfe2ff; font-size:12.5px; }
+#props input{ background:#0d1116; border-color:#2b3743; border-radius:5px; padding:5px 7px; }
+#props input:focus{ outline:none; border-color:var(--accent);
+                    box-shadow:0 0 0 2px rgba(76,154,255,.2); }
+
+/* 滚动条 */
+*::-webkit-scrollbar{ width:10px; height:10px; }
+*::-webkit-scrollbar-track{ background:transparent; }
+*::-webkit-scrollbar-thumb{ background:#2b3845; border-radius:6px;
+                            border:2px solid transparent; background-clip:content-box; }
+*::-webkit-scrollbar-thumb:hover{ background:#3d5064; background-clip:content-box; }
+
+@media (max-width: 1420px){ #hint{ display:none; } }
+@media (pointer: coarse), (max-width: 900px){
+  #bar{ height:auto; padding:8px; }
+  #brand{ width:100%; }
+  #bar .grp{ border-left:none; padding-left:0; }
+}
+
+/* 手机 / 窄屏：改成上下结构，左栏变顶部横向条，画布占满宽度 */
+@media (max-width: 760px){
+  body{ flex-direction:column; }
+  #palette{ width:100%; flex:none; max-height:210px; overflow-y:auto;
+            border-right:none; border-bottom:1px solid var(--line); padding:6px 8px;
+            transition:max-height .18s ease, padding .18s ease; }
+  body.side-hidden #palette{ display:none; }
+  #palette h3{ margin:8px 2px 4px; font-size:10px; }
+  .part{ padding:8px 10px; font-size:12.5px; margin-bottom:3px; }
+  .part:hover{ transform:none; }
+  #main{ flex:1; min-height:0; }
+  #bar{ overflow-x:auto; }
+  #stage{ padding:10px; }
+  #props{ left:8px; right:8px; width:auto; top:auto; bottom:176px; }
+  #dpad{ opacity:.72; }
+  #dpad:active, #dpad:hover{ opacity:1; }
+}
+/* 桌面：方向盘淡一点，别挡板子 */
+@media (pointer: fine){
+  #dpad{ opacity:.5; transition:opacity .15s; }
+  #dpad:hover{ opacity:1; }
+}
 </style></head>
 <body>
 
@@ -84,24 +220,46 @@
   <div class="part" data-part="jump2"><span class="sw" style="width:12px;height:5px;background:#1a1a1a;border-radius:3px"></span>短接线 2孔</div>
   <div class="part" data-part="jump3"><span class="sw" style="width:22px;height:5px;background:#1a1a1a;border-radius:3px"></span>短接线 3孔</div>
   <div class="part" data-part="jump4"><span class="sw" style="width:32px;height:5px;background:#1a1a1a;border-radius:3px"></span>短接线 4孔</div>
+  <div class="part" data-part="bridge"><span class="sw" style="width:16px;height:7px;background:#d02a2a;border-radius:4px"></span>连焊</div>
   <div style="display:flex;gap:4px;margin-top:4px">
     <input id="jumpN" type="number" min="2" max="28" value="5" style="width:52px;background:#1d2226;border:1px solid #4d5a67;color:#e8eaed;border-radius:4px;padding:3px 4px;font-size:12px;text-align:center">
     <button id="jumpAdd" style="flex:1;padding:3px;font-size:12px">加短接线</button>
   </div>
   <h3>二极管</h3>
   <div class="part" data-part="diode"><span class="sw" style="width:30px;height:10px;background:#e9e6d8;border:1.5px solid #2e2b1c;border-radius:2px"></span>二极管</div>
-  <div class="part" data-part="led2"><span class="sw" style="width:30px;height:10px;background:#d81b1b;border:1.5px solid #2e2b1c;border-radius:2px"></span>LED</div></div></div>
+  <div class="part" data-part="led-r"><span class="sw" style="width:18px;height:18px;background:#d02a2a;border:1.5px solid #2e2b1c;border-radius:50%"></span>红色LED</div>
+  <div class="part" data-part="led-g"><span class="sw" style="width:18px;height:18px;background:#1f9d4d;border:1.5px solid #2e2b1c;border-radius:50%"></span>绿色LED</div>
+  <div class="part" data-part="led-b"><span class="sw" style="width:18px;height:18px;background:#2c5fd0;border:1.5px solid #2e2b1c;border-radius:50%"></span>蓝色LED</div></div></div>
 </div>
 
 <div id="main">
   <div id="bar">
-    <button id="btnShot">截图保存</button>
-    <button id="btnDel">删除选中</button>
+    <button id="btnSide" title="收起元件栏">◀</button>
+    <span id="brand">焊接板布局</span>
+    <div class="grp">
+      <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
+      <button id="btnRedo" title="重做 Ctrl+Y">重做</button>
+    </div>
+    <div class="grp">
+      <button id="btnDup" title="复制选中 Ctrl+D">复制</button>
+      <button id="btnFlip" title="左右镜像翻转 F">镜像</button>
+      <button id="btnDel" title="删除选中 Delete">删除</button>
+    </div>
+    <div class="grp">
+      <button id="btnSave" title="保存为 JSON 文件">保存</button>
+      <button id="btnOpen" title="打开布局文件">打开</button>
+    </div>
+    <div class="grp timer-grp">
+      <span id="timerDisp" title="点一下开始 / 再点暂停">00:00</span>
+      <input id="timerMin" type="number" min="0" max="300" placeholder="限时" title="限时多少分钟，留空=正计时">
+      <button id="btnTimerReset" title="归零">归零</button>
+    </div>
+    <div class="grp">
+      <button id="btnShot" class="primary" title="导出 PNG">截图</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="chkGrid"> 网格</label>
     <button id="btnClear" class="danger">清空</button>
-    <label style="font-size:12px;color:#8b949e;display:flex;align-items:center;gap:5px;cursor:pointer">
-      <input type="checkbox" id="chkGrid"> 网格
-    </label>
-    <span id="hint">拖动(半格) · 空格旋转 · Delete 删除 · 滚轮缩放 · 中键平移</span>
+    <span id="hint">空格旋转 · Delete 删除 · Ctrl+Z 撤销 · 滚轮缩放 · 中键平移</span>
   </div>
   <div id="stage">
     <div id="canvasWrap">
@@ -115,7 +273,7 @@
 <script>
 // ===== 网格标定（裁剪后图像像素）=====
 // 列号 1..29 的孔心 x，行号 1..28 的孔心 y
-const G = { col1x: 13.33, row1y: 257.0, pitchX: 19.571, pitchY: 19.396, cols: 29, rows: 28 };
+const G = { col1x: 18.03, row1y: 526.61, pitchX: 36.6295, pitchY: 32.8427, cols: 29, rows: 28 };
 const hx = c => G.col1x + (c - 1) * G.pitchX;
 const hy = r => G.row1y + (r - 1) * G.pitchY;
 
@@ -123,7 +281,7 @@ const hy = r => G.row1y + (r - 1) * G.pitchY;
 // 可用 ?dx=1.2&dy=0 临时调
 const Q = new URLSearchParams(location.search);
 const LOCAL = { c1: 1, c2: 11, r1: 18, r2: 28,
-                dx: parseFloat(Q.get('dx') || '1.2'),
+                dx: parseFloat(Q.get('dx') || '0'),
                 dy: parseFloat(Q.get('dy') || '0') };
 const inLocal = (c, r) => c >= LOCAL.c1 && c <= LOCAL.c2 && r >= LOCAL.r1 && r <= LOCAL.r2;
 const spotX = (c, r) => hx(c) + (inLocal(c, r) ? LOCAL.dx : 0);
@@ -147,10 +305,12 @@ const PARTS = {
   'res-v': { name:'立式电阻', wmm:2.6,  hmm:10.2, span:4, kind:'resv' },
   'cap-c': { name:'瓷片电容', wmm:5.1,  hmm:5.1, span:2, kind:'capc' },
   'cap-e': { name:'电解电容', wmm:5.0,  hmm:11.0, span:1, kind:'cape' },
-  'cap3':  { name:'瓷片电容', wmm:7.6,  hmm:5.1, span:3, kind:'capc' },
+  'cap3':  { name:'瓷片电容', wmm:5.08, hmm:5.1, span:2, kind:'capc' },
   'cape2': { name:'电解电容', wmm:2.54, hmm:6.3, span:1, kind:'capep' },
   'diode': { name:'二极管',   wmm:10.2, hmm:2.6, span:4, kind:'diode' },
-  'led2':  { name:'LED',      wmm:2.54, hmm:2.6, span:1, kind:'led2' },
+  'led-r': { name:'红色LED',  wmm:2.54,  hmm:5.0, span:1, kind:'ledc', col:'#d02a2a' },
+  'led-g': { name:'绿色LED',  wmm:2.54,  hmm:5.0, span:1, kind:'ledc', col:'#1f9d4d' },
+  'led-b': { name:'蓝色LED',  wmm:2.54,  hmm:5.0, span:1, kind:'ledc', col:'#2c5fd0' },
   'dip14x':{ name:'DIP-14',   wmm:15.24, hmm:7.62, span:6, kind:'dip14', pins:7 },
   'dip16x':{ name:'DIP-16',   wmm:17.78, hmm:7.62, span:7, kind:'dip14', pins:8 },
   'ne555': { name:'NE555',    wmm:10.16, hmm:7.62, span:3, kind:'dip14', pins:4 },
@@ -158,6 +318,7 @@ const PARTS = {
   'jump2': { name:'短接线2',  wmm:2.54,  hmm:2.0, span:1, kind:'jump' },
   'jump3': { name:'短接线3',  wmm:5.08,  hmm:2.0, span:2, kind:'jump' },
   'jump4': { name:'短接线4',  wmm:7.62,  hmm:2.0, span:3, kind:'jump' },
+  'bridge':{ name:'连焊',     wmm:2.54,  hmm:2.0, span:1, kind:'bridge' },
   'led':   { name:'LED',     wmm:5.0,  hmm:8.6, span:1, kind:'led' },
   'npn':   { name:'NPN',      wmm:5.1,  hmm:2.54, span:2, kind:'npn' },
   'pnp':   { name:'PNP',      wmm:5.1,  hmm:2.54, span:2, kind:'pnp' },
@@ -181,256 +342,462 @@ const PARTS = {
 };
 
 // ===== 画元件外观（电路图符号，尺寸按实物）=====
+// ===== 画元件：实物俯视图 =====
 function drawPart(kind, w, h, p) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('width', w); svg.setAttribute('height', h);
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.style.overflow = 'visible';
-  const add = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
-
-  const C = '#111111';            // 符号线色
-  const FILL = '#e9e6d8';           // 实心填充
-  const EDGE = '#2e2b1c';           // 描边
-  const EW = 1.5;                  // 描边宽度
-  const LW = 2.4;                  // 线宽
-  const cx = w/2, cy = h/2;
-  const pxX = G.pitchX / 2.54;     // 每毫米多少像素
-  const pxY = G.pitchY / 2.54;
-
-  const pin = (x1,y1,x2,y2) => {
-    // 两端各延长 1.5px，保证视觉上一定碰到孔心（不改变布局坐标）
-    const dx = x2 - x1, dy = y2 - y1;
-    const L = Math.hypot(dx, dy) || 1;
-    const ex = dx / L * 1.5, ey = dy / L * 1.5;
-    return add('line', {x1:x1-ex, y1:y1-ey, x2:x2+ex, y2:y2+ey,
-                        stroke:'#15150f', 'stroke-width':LW*1.15, 'stroke-linecap':'butt'});
+  const add = (tag, a, txt) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in a) e.setAttribute(k, a[k]);
+    if (txt != null) e.textContent = txt;
+    svg.appendChild(e);
+    return e;
   };
 
+  const FILL  = '#e9e6d8';   // 本体
+  const EDGE  = '#111111';   // 描边
+  const EW    = 2.0;
+  const PADF  = '#f4f2e6';   // 空心焊盘
+  const cx = w/2, cy = h/2;
+  const span = p.span || 1;
+  const pitch = w / span;
+
+  const padR = Math.max(2.2, Math.min(pitch * 0.17, h * 0.24, 5.5));
+  const pad = (x, y, filled) => add('circle', {
+    cx:x, cy:y, r:padR,
+    fill: filled ? EDGE : PADF,
+    stroke: EDGE, 'stroke-width': 1.6
+  });
+
+  // ---- 电阻（卧式）----
   if (kind === 'res') {
-    // 国标：矩形电阻。体长 6.3mm
-    const bl = 6.3 * pxX, bh = 2.0 * pxY;
-    const bx = cx - bl/2, by = cy - bh/2;
-    pin(0, cy, bx, cy);
-    pin(bx+bl, cy, w, cy);
-    add('rect', {x:bx, y:by, width:bl, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    const bw = w * 0.64, bh = Math.min(h * 0.72, pitch * 0.46);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:bh/2,
+                 fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    // 色环
+    [0.28, 0.42, 0.56, 0.70].forEach((t,i) => {
+      add('rect', {x:cx-bw/2 + bw*t, y:cy-bh/2, width:bw*0.055, height:bh,
+                   fill:['#8b4513','#111111','#c62828','#c9a227'][i]});
+    });
+    pad(0, cy, false); pad(w, cy, false);
   }
+  // ---- 电阻（立式）----
   else if (kind === 'resv') {
-    const bl = 6.3 * pxY, bw = 2.0 * pxX;
-    const by = cy - bl/2, bx = cx - bw/2;
-    pin(cx, 0, cx, by);
-    pin(cx, by+bl, cx, h);
-    add('rect', {x:bx, y:by, width:bw, height:bl, fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    const bw = Math.min(h * 0.72, pitch * 0.46), bh = w * 0.64;
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:bw/2,
+                 fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    [0.28, 0.42, 0.56, 0.70].forEach((t,i) => {
+      add('rect', {x:cx-bw/2, y:cy-bh/2 + bh*t, width:bw, height:bh*0.055,
+                   fill:['#8b4513','#111111','#c62828','#c9a227'][i]});
+    });
+    pad(0, cy, false); pad(w, cy, false);
   }
+  // ---- 瓷片电容 ----
   else if (kind === 'capc') {
-    // 无极性：两条平行线
-    const gap = 0.9 * pxX;
-    pin(0, cy, cx - gap/2, cy);
-    pin(cx + gap/2, cy, w, cy);
-    add('line', {x1:cx-gap/2, y1:cy-1.9*pxY, x2:cx-gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.6, 'stroke-linecap':'round'});
-    add('line', {x1:cx+gap/2, y1:cy-1.9*pxY, x2:cx+gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.6, 'stroke-linecap':'round'});
+    const bw = w * 0.56, bh = Math.min(h * 0.72, pitch * 0.62);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:Math.min(bw,bh)*0.22,
+                 fill:'#d9b23a', stroke:EDGE, 'stroke-width':EW});
+    pad(0, cy, true); pad(w, cy, false);
   }
-  else if (kind === 'capep') {
-    // 和瓷片电容一样的平行板，多一个 + 号标极性
-    const gap = 0.9 * pxX;
-    pin(0, cy, cx - gap/2, cy);
-    pin(cx + gap/2, cy, w, cy);
-    add('line', {x1:cx-gap/2, y1:cy-1.9*pxY, x2:cx-gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.2, 'stroke-linecap':'round'});
-    add('line', {x1:cx+gap/2, y1:cy-1.9*pxY, x2:cx+gap/2, y2:cy+1.9*pxY, stroke:C, 'stroke-width':3.2, 'stroke-linecap':'round'});
-    add('text', {x:(cx - gap/2) * 0.5, y:cy - 1.5*pxY, 'text-anchor':'middle', 'font-size':13, fill:C,
-                 'font-weight':'bold'}).textContent = '+';
+  // ---- 电解电容（带 +）----
+  else if (kind === 'cape' || kind === 'capep') {
+    // 大圆壳 + 两个焊盘（左边实心带 +），配色跟集成块一致
+    const r = Math.min(w * 0.92, h * 0.42);   // 圆要能套住两个焊盘
+    add('circle', {cx:cx, cy:cy, r:r, fill:FILL, 'fill-opacity':0.55,
+                   stroke:EDGE, 'stroke-width':EW});
+    // 左边焊盘：实心（第 1 脚 / 正极）
+    add('circle', {cx:0, cy:cy, r:padR, fill:EDGE, stroke:EDGE, 'stroke-width':1.6});
+    // 右边焊盘：空心
+    add('circle', {cx:w, cy:cy, r:padR, fill:PADF, stroke:EDGE, 'stroke-width':1.6});
+    // + 号标在黑色焊盘旁边
+    const fs = Math.max(9, r * 0.90);
+    add('text', {x:padR * 1.15, y:cy - padR * 1.80, 'text-anchor':'middle',
+                 'font-size':fs, fill:EDGE, 'font-weight':'bold',
+                 'font-family':'Microsoft YaHei'}, '+');
   }
-  else if (kind === 'cape') {
-    // 有极性：直线 + 弧线，直线侧为负（按板面标记）
-    const gap = 0.9 * pxX;
-    pin(0, cy, cx - gap/2, cy);
-    pin(cx + gap/2, cy, w, cy);
-    add('line', {x1:cx-gap/2, y1:cy-5*pxY, x2:cx-gap/2, y2:cy+5*pxY, stroke:C, 'stroke-width':LW*1.4, 'stroke-linecap':'round'});
-    add('path', {d:`M ${cx+gap/2} ${cy-5*pxY} Q ${cx+gap/2+2.2*pxX} ${cy} ${cx+gap/2} ${cy+5*pxY}`,
-                 fill:'none', stroke:C, 'stroke-width':LW*1.4, 'stroke-linecap':'round'});
-    add('text', {x:cx-gap/2-3.2*pxX, y:cy-4*pxY, 'font-size':9, fill:C, 'font-weight':'bold', 'font-family':'Microsoft YaHei'}).textContent = '+';
+  // ---- 二极管 / LED ----
+  else if (kind === 'diode' || kind === 'led2' || kind === 'led') {
+    const bw = w * 0.64, bh = Math.min(h * 0.68, pitch * 0.44);
+    const bodyFill = (kind === 'led' || kind === 'led2') ? '#d24b3e' : '#1b1b1b';
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:bh/2,
+                 fill:bodyFill, stroke:EDGE, 'stroke-width':EW});
+    // 负极白环
+    add('rect', {x:cx+bw/2-bh*0.52, y:cy-bh/2, width:bh*0.42, height:bh,
+                 fill:'#e8e6da'});
+    pad(0, cy, true); pad(w, cy, false);
   }
-  else if (kind === 'diode' || kind === 'led2') {
-    // 三角 + 竖线，竖线端为负极。LED 的三角填红，并加两道发光箭头
-    const tl = Math.min(2.6 * pxX, w * 0.55), th = Math.min(2.4 * pxY, h * 0.5);
-    const bx = cx - tl/2, by = cy - th/2;
-    const tf = (kind === 'led2') ? '#d81b1b' : FILL;
-    pin(0, cy, bx, cy);
-    pin(bx+tl, cy, w, cy);
-    add('path', {d:`M ${bx} ${by} L ${bx} ${by+th} L ${bx+tl} ${cy} Z`, fill:tf, stroke:EDGE, 'stroke-width':EW});
-    add('line', {x1:bx+tl, y1:by, x2:bx+tl, y2:by+th, stroke:C, 'stroke-width':LW*1.5, 'stroke-linecap':'round'});
-  }
-  else if (kind === 'led') {
-    const tl = Math.min(2.6 * pxX, w * 0.55), th = Math.min(2.4 * pxY, h * 0.5);
-    const bx = cx - tl/2, by = cy - th/2;
-    pin(0, cy, bx, cy);
-    pin(bx+tl, cy, w, cy);
-    add('path', {d:`M ${bx} ${by} L ${bx} ${by+th} L ${bx+tl} ${cy} Z`, fill:C, stroke:C, 'stroke-width':0.8});
-    add('line', {x1:bx+tl, y1:by, x2:bx+tl, y2:by+th, stroke:C, 'stroke-width':LW*1.5, 'stroke-linecap':'round'});
-    // 两只发光箭头
-    [[1,0],[1,1]].forEach(([dx,dy]) => {
-      const ax = bx + tl*0.35 + dx*tl*0.45, ay = by - 2.5*pxY + dy*2.6*pxY;
-      add('line', {x1:ax, y1:ay, x2:ax+3.2*pxX, y2:ay-2.4*pxY, stroke:C, 'stroke-width':1.2});
-      add('path', {d:`M ${ax+3.2*pxX} ${ay-2.4*pxY} L ${ax+2.2*pxX} ${ay-2.2*pxY} L ${ax+3.0*pxX} ${ay-1.3*pxY} Z`, fill:C});
-    });
-  }
+  // ---- 彩色 LED（大圆 + 两脚，和电解电容同款）----
+  else if (kind === 'ledc') {
+    const rc = Math.min(w * 0.92, h * 0.42);
+    add('circle', {cx:cx, cy:cy, r:rc, fill:p.col || '#d02a2a', 'fill-opacity':0.6,
+                   stroke:EDGE, 'stroke-width':EW});
+    // 左边焊盘：实心（第 1 脚）
+    add('circle', {cx:0, cy:cy, r:padR, fill:EDGE, stroke:EDGE, 'stroke-width':1.6});
+    // 右边焊盘：空心
+    add('circle', {cx:w, cy:cy, r:padR, fill:PADF, stroke:EDGE, 'stroke-width':1.6});
+  }  // ---- 三极管 TO-92（D 形）----
   else if (kind === 'npn' || kind === 'pnp') {
-    // TO-92 实物形状：直边 + 半圆顶，底边三个焊盘
-    // 左＝实心点（发射极）、中＝空心圆（基极）、右＝长圆（集电极）
-    const yb = h - 1;
-    const y1 = yb - Math.max(2, h * 0.10);
-    const rx = w / 2, ry = Math.min(w * 0.30, y1 - 0.5);
-    add('path', {d:`M 0 ${yb} L 0 ${y1} A ${rx} ${ry} 0 0 1 ${w} ${y1} L ${w} ${yb} Z`,
-                 fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    const pr = Math.min(w * 0.055, h * 0.17);
-    add('circle', {cx:0, cy:yb, r:pr, fill:EDGE});                       // 发射极 实心
-    add('circle', {cx:w/2, cy:yb, r:pr, fill:'none', stroke:EDGE, 'stroke-width':EW});  // 基极 空心
-    add('rect', {x:w - pr*1.6, y:yb - pr*0.85, width:pr*2.6, height:pr*1.7,
-                 rx:pr*0.8, fill:'none', stroke:EDGE, 'stroke-width':EW});               // 集电极 长圆
-    // 型号标在壳内
-    add('text', {x:w/2, y:yb - Math.max(4, h*0.30), 'text-anchor':'middle',
-                 'font-size':Math.max(7, h*0.30), fill:EDGE, 'font-weight':'bold'})
-      .textContent = (kind === 'npn' ? '8050' : '8550');
+    // 半圆壳 + 底边三个焊盘，配色跟集成块一致
+    const yb = cy;                          // 底线落在孔行
+    const halfW = w * 0.60;                 // 壳比引脚略宽
+    const hh = Math.max(10, w * 0.54);      // 壳高
+    const yTop = yb - hh;
+    const ySide = yb - hh * 0.16;           // 直边高度
+    add('path', {
+      d:`M ${cx-halfW} ${yb} L ${cx-halfW} ${ySide} A ${halfW} ${ySide-yTop} 0 0 1 ${cx+halfW} ${ySide} L ${cx+halfW} ${yb} Z`,
+      fill:FILL, 'fill-opacity':0.55, stroke:EDGE, 'stroke-width':EW, 'stroke-linejoin':'round'
+    });
+    const pr = Math.max(3.2, w * 0.105);
+    // 第 1 脚：实心（和集成块一样）
+    add('circle', {cx:0, cy:yb, r:pr, fill:EDGE, stroke:EDGE, 'stroke-width':1.6});
+    // 另外两脚：空心
+    add('circle', {cx:w/2, cy:yb, r:pr, fill:PADF, stroke:EDGE, 'stroke-width':1.6});
+    add('circle', {cx:w,   cy:yb, r:pr, fill:PADF, stroke:EDGE, 'stroke-width':1.6});
   }
+  // ---- TO-92 老式 ----
   else if (kind === 'to92') {
-    // 圆圈 + 三根引脚，中间脚在中间
-    const r = 2.3 * pxX;
-    add('circle', {cx:cx, cy:cy - 0.6*pxY, r:r, fill:'none', stroke:C, 'stroke-width':LW});
-    pin(cx - r*0.75, cy + r*0.55, cx - r*0.75, h);
-    pin(cx,             cy + r,       cx,            h);
-    pin(cx + r*0.75, cy + r*0.55, cx + r*0.75, h);
-    add('line', {x1:cx-r*0.45, y1:cy-0.9*pxY, x2:cx-r*0.45, y2:cy-1.5*pxY, stroke:C, 'stroke-width':1.2});
-    add('line', {x1:cx-r*0.45, y1:cy-1.5*pxY, x2:cx+r*0.15, y2:cy-1.5*pxY, stroke:C, 'stroke-width':1.2});
-  }
-  else if (kind === 'dip14') {
-    // 本体 2 格高 × 7 格长，两边各 7 个引脚，脚距 1 格
-    const n = p.pins || 7;
-    const bh = G.pitchY * 2;                 // 本体宽 = 2 格
-    const by = (h - bh) / 2;
-    const bx = -G.pitchX * 0.5;              // 本体比引脚两端各多出半格
-    const bw = w + G.pitchX;                 // 本体长 = 引脚跨度 + 1 格
-    // 上排引脚
-    for (let i = 0; i < n; i++) {
-      const fx = w * (i / (n - 1));
-      pin(fx, 0, fx, by);
-      pin(fx, by + bh, fx, h);
-    }
-    // 本体
-    add('rect', {x:bx, y:by, width:bw, height:bh, rx:1.5, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    // 缺口（左端）
-    add('path', {d:`M ${bx} ${by + bh*0.34} A ${bh*0.16} ${bh*0.16} 0 0 0 ${bx} ${by + bh*0.66}`,
-                 fill:'none', stroke:EDGE, 'stroke-width':1.2});
-    // 型号
-    add('text', {x:w*0.5, y:by + bh*0.68, 'text-anchor':'middle', 'font-size':9,
-                 fill:EDGE, 'font-weight':'bold'}).textContent = p.name;
-  }
-  else if (kind === 'dip') {
-    // 矩形 + 两侧引脚，缺口在左
-    const bl = Math.min(w, p.wmm * pxX), bh = Math.min(h, p.hmm * pxY);
-    const bx = cx - bl/2, by = cy - bh/2;
-    const n = p.pins || 4;
-    for (let i = 0; i < n; i++) {
-      const fx = bx + (bl / n) * (i + 0.5);
-      pin(fx, by - bh*0.30, fx, by);
-      pin(fx, by + bh, fx, by + bh*0.30);
-    }
-    add('rect', {x:bx, y:by, width:bl, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    add('path', {d:`M ${bx} ${cy-bh*0.16} A ${bh*0.16} ${bh*0.16} 0 0 0 ${bx} ${cy+bh*0.16}`, fill:'none', stroke:C, 'stroke-width':1.3});
-    add('text', {x:cx, y:cy+4, 'text-anchor':'middle', 'font-size':11, fill:C, 'font-family':'Microsoft YaHei'}).textContent = p.name;
-  }
-  else if (kind === 'pot') {
-    // 矩形 + 箭头 + 三脚
-    const bw = 3.6 * pxX, bh = 2.6 * pxY;
-    const bx = cx - bw/2, by = cy - bh/2;
-    add('rect', {x:bx, y:by, width:bw, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    pin(0, cy, bx, cy);
-    pin(bx+bw, cy, w, cy);
-    pin(cx, by+bh, cx, h);
-    add('path', {d:`M ${cx-2.2*pxX} ${by-2.2*pxY} L ${cx+0.8*pxX} ${by-0.4*pxY}`, stroke:C, 'stroke-width':1.4});
-    add('path', {d:`M ${cx+0.8*pxX} ${by-0.4*pxY} L ${cx-0.4*pxX} ${by-0.6*pxY} L ${cx+0.3*pxX} ${by-1.5*pxY} Z`, fill:C});
-  }
-  else if (kind === 'pin') {
-    // 排针：一排小方块
-    const bw = Math.min(w, p.wmm * pxX), bh = 2.0 * pxY;
-    const bx = cx - bw/2, by = cy - bh/2;
-    add('rect', {x:bx, y:by, width:bw, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    const n = Math.max(2, Math.round(bw / G.pitchX));
-    for (let i = 1; i < n; i++) {
-      add('line', {x1:bx + (bw/n)*i, y1:by, x2:bx + (bw/n)*i, y2:by+bh, stroke:C, 'stroke-width':1});
-    }
-  }
-  else if (kind === 'to220') {
-    const bw = Math.min(w, 10.2 * pxX), bh = Math.min(h, 4.6 * pxY);
-    const bx = cx - bw/2, by = cy - bh/2;
-    [0.2, 0.5, 0.8].forEach(f => {
-      const fx = bx + bw*f;
-      pin(fx, by + bh, fx, h);
-    });
-    add('rect', {x:bx, y:by, width:bw, height:bh*0.78, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    add('rect', {x:bx, y:by + bh*0.78, width:bw, height:bh*0.22, fill:'#9aa39a', stroke:EDGE, 'stroke-width':1});
-  }
-  else if (kind === 'sw3') {
-    // 占 3×3 孔，引脚不外伸，内部两个小圆圈当触点
-    const bw = w, bh = h;
-    add('rect', {x:0, y:0, width:bw, height:bh, rx:Math.min(bw,bh)*0.12,
+    const d = Math.min(w, h) * 0.8;
+    add('path', {d:`M ${cx-d/2} ${cy+d*0.45} L ${cx-d/2} ${cy} A ${d/2} ${d*0.45} 0 0 1 ${cx+d/2} ${cy} L ${cx+d/2} ${cy+d*0.45} Z`,
                  fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    const r = Math.min(bw, bh) * 0.13;
-    [0, bw].forEach(function(cx2){
-      add('circle', {cx:cx2, cy:bh/2, r:r, fill:'none', stroke:C, 'stroke-width':LW});
-    });
-    // 中间一条连线示意
-    add('line', {x1:r*1.1, y1:bh/2, x2:bw - r*1.1, y2:bh/2, stroke:C, 'stroke-width':LW*0.8, 'stroke-dasharray':'3 2'});
+    pad(0, cy, true); pad(w, cy, false);
   }
-  else if (kind === 'jump') {
-    // 短接线：两端各一个实心圆点，中间一条粗线
-    const rr = Math.min(h * 0.30, G.pitchX * 0.26);
-    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:'#1a1a1a', 'stroke-width':Math.max(2.4, G.pitchY*0.16), 'stroke-linecap':'round'});
-    add('circle', {cx:0, cy:cy, r:rr, fill:'#1a1a1a'});
-    add('circle', {cx:w, cy:cy, r:rr, fill:'#1a1a1a'});
-  }
-  else if (kind === 'xtal') {
-    const bw = Math.min(w, 11.0 * pxX), bh = Math.min(h, 4.5 * pxY);
-    const bx = cx - bw/2, by = cy - bh/2;
-    add('rect', {x:bx, y:by, width:bw, height:bh, rx:bh*0.4, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    add('line', {x1:bx+bw*0.18, y1:by+bh*0.2, x2:bx+bw*0.18, y2:by+bh*0.8, stroke:C, 'stroke-width':1.6});
-    add('line', {x1:bx+bw*0.82, y1:by+bh*0.2, x2:bx+bw*0.82, y2:by+bh*0.8, stroke:C, 'stroke-width':1.6});
-    pin(0, cy, bx+bw*0.18, cy);
-    pin(bx+bw*0.82, cy, w, cy);
-  }
-  else if (kind === 'sw') {
-    const bw = Math.min(w, 6.0 * pxX), bh = Math.min(h, 6.0 * pxY);
-    const bx = cx - bw/2, by = cy - bh/2;
-    add('rect', {x:bx, y:by, width:bw, height:bh, rx:2, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    add('circle', {cx:cx, cy:cy, r:bw*0.26, fill:'none', stroke:C, 'stroke-width':1.4});
-    pin(bx, cy, 0, cy);
-    pin(bx+bw, cy, w, cy);
-  }
-  else if (kind === 'buzz') {
-    const d = Math.min(w, 12.0 * pxX);
-    const r = d/2;
-    add('circle', {cx:cx, cy:cy, r:r, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    add('circle', {cx:cx, cy:cy, r:r*0.12, fill:EDGE});
-    add('path', {d:`M ${cx-r*0.55} ${cy+r*0.15} A ${r*0.6} ${r*0.6} 0 0 1 ${cx+r*0.55} ${cy+r*0.15}`,
-                 fill:'none', stroke:EDGE, 'stroke-width':1.3});
-    add('text', {x:cx, y:cy+r*0.78, 'text-anchor':'middle', 'font-size':9, fill:EDGE}).textContent = '+';
-  }
-  else if (kind === 'term') {
-    const bw = Math.min(w, 10.0 * pxX), bh = Math.min(h, 7.0 * pxY);
-    const bx = cx - bw/2, by = cy - bh/2;
-    add('rect', {x:bx, y:by, width:bw, height:bh, fill:FILL, stroke:EDGE, 'stroke-width':EW});
-    for (let i = 0; i < 2; i++) {
-      const sx = bx + bw*(i*0.5 + 0.25);
-      add('circle', {cx:sx, cy:cy, r:bw*0.12, fill:'none', stroke:EDGE, 'stroke-width':1.3});
-      add('line', {x1:sx, y1:cy, x2:sx + (i ? 1 : -1)*bw*0.09, y2:cy - bh*0.16, stroke:EDGE, 'stroke-width':1.3});
+  // ---- 集成块 DIP ----
+  else if (kind === 'dip' || kind === 'dip14') {
+    const n = p.pins || 4;
+    const step = w / Math.max(1, n - 1);
+    const bh = Math.min(h * 0.76, pitch * 2.2);   // 本体厚度
+    const bw = w + pitch * 0.8;                    // 两头各伸出 0.4 脚距
+    add('rect', {x:cx - bw/2, y:cy - bh/2, width:bw, height:bh, rx:2,
+                 fill:FILL, 'fill-opacity':0.55, stroke:EDGE, 'stroke-width':EW});
+    // 文字
+    const nm = (p.name || '').replace(/\(.*\)/, '');
+    add('text', {x:cx, y:cy + Math.min(bh*0.30, 4), 'text-anchor':'middle',
+                 'font-size':Math.min(bh*0.58, 10), fill:EDGE, 'font-weight':'bold',
+                 'font-family':'Microsoft YaHei'}, nm);
+    for (let i = 0; i < n; i++) {
+      const fx = i * step;
+      add('circle', {cx:fx, cy:0, r:padR, fill:PADF, stroke:EDGE, 'stroke-width':1.6});
+      add('circle', {cx:fx, cy:h, r:padR, fill:i===0?EDGE:PADF, stroke:EDGE, 'stroke-width':1.6});
     }
   }
-  else if (kind === 'wire') {
-    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:'#ff7a45', 'stroke-width':2.2, 'stroke-linecap':'round'});
+  // ---- 开关 ----
+  else if (kind === 'sw' || kind === 'sw3') {
+    add('rect', {x:w*0.08, y:h*0.10, width:w*0.84, height:h*0.80, rx:3,
+                 fill:FILL, 'fill-opacity':0.28, stroke:EDGE, 'stroke-width':EW});
+    add('circle', {cx:cx, cy:cy, r:Math.min(w,h)*0.24, fill:FILL, 'fill-opacity':0.35,
+                   stroke:EDGE, 'stroke-width':1.8});
+    pad(0, cy, true); pad(w, cy, false);
   }
+  // ---- 短接线 ----
+  else if (kind === 'jump') {
+    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:EDGE,
+                 'stroke-width':Math.max(3, h*0.20), 'stroke-linecap':'round'});
+    pad(0, cy, true); pad(w, cy, false);
+  }
+  // ---- 连焊（红色焊锡桥）----
+  else if (kind === 'bridge') {
+    const REDC = '#d02a2a';
+    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:REDC,
+                 'stroke-width':Math.max(4, h*0.46), 'stroke-linecap':'round'});
+    const r2 = Math.max(3.6, padR * 1.15);
+    add('circle', {cx:0, cy:cy, r:r2, fill:REDC, stroke:'#8d1a1a', 'stroke-width':1.4});
+    add('circle', {cx:w, cy:cy, r:r2, fill:REDC, stroke:'#8d1a1a', 'stroke-width':1.4});
+  }
+  // ---- 电位器 ----
+  else if (kind === 'pot') {
+    const bw = w*0.74, bh = Math.min(h*0.80, pitch*0.95);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:3,
+                 fill:'#2f5ea8', stroke:EDGE, 'stroke-width':EW});
+    add('circle', {cx:cx, cy:cy - bh*0.06, r:Math.min(bw,bh)*0.30,
+                   fill:'#dfe6ef', stroke:EDGE, 'stroke-width':1.6});
+    add('line', {x1:cx, y1:cy - bh*0.06, x2:cx, y2:cy - bh*0.06 - Math.min(bw,bh)*0.24,
+                 stroke:'#5a6472', 'stroke-width':2});
+    pad(0, cy, false); pad(w, cy, false);
+  }
+  // ---- 排针 ----
+  else if (kind === 'pin') {
+    add('rect', {x:0, y:cy-Math.min(h*0.30,4.5), width:w, height:Math.min(h*0.60,9),
+                 fill:EDGE, stroke:EDGE, 'stroke-width':1});
+    for (let i = 0; i <= span; i++) {
+      add('circle', {cx:i*pitch, cy:cy, r:padR*0.9, fill:'#d8b000', stroke:EDGE, 'stroke-width':1.2});
+    }
+  }
+  // ---- 端子 ----
+  else if (kind === 'term') {
+    const bw = w*0.86, bh = Math.min(h*0.86, pitch*1.1);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:2,
+                 fill:'#2f7d4f', stroke:EDGE, 'stroke-width':EW});
+    [0.32, 0.68].forEach(t => {
+      add('circle', {cx:cx - bw/2 + bw*t, cy:cy, r:Math.min(bw,bh)*0.20,
+                     fill:'#c9d6cf', stroke:EDGE, 'stroke-width':1.4});
+      add('line', {x1:cx - bw/2 + bw*t - 4, y1:cy, x2:cx - bw/2 + bw*t + 4, y2:cy,
+                   stroke:'#5a6472', 'stroke-width':2});
+    });
+  }
+  // ---- TO-220 ----
+  else if (kind === 'to220') {
+    const bw = w*0.86, bh = Math.min(h*0.74, pitch*0.95);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh*0.76, rx:1.5,
+                 fill:EDGE, stroke:EDGE, 'stroke-width':EW});
+    add('rect', {x:cx-bw/2, y:cy+bh*0.26, width:bw, height:bh*0.18,
+                 rx:1, fill:'#b9c0b2', stroke:EDGE, 'stroke-width':1.2});
+    for (let i = 0; i < 3; i++) pad(w*(i/2), cy, i===0);
+  }
+  // ---- 晶振 ----
+  else if (kind === 'xtal') {
+    const bw = w*0.70, bh = Math.min(h*0.66, pitch*0.62);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:bh/2,
+                 fill:'#c8ccd2', stroke:EDGE, 'stroke-width':EW});
+    pad(0, cy, true); pad(w, cy, false);
+  }
+  // ---- 蜂鸣器 ----
+  else if (kind === 'buzz') {
+    const d = Math.min(w, h)*0.82;
+    add('circle', {cx:cx, cy:cy, r:d/2, fill:'#1b1b1b', stroke:EDGE, 'stroke-width':EW});
+    add('circle', {cx:cx, cy:cy, r:d*0.14, fill:'#5a5a5a'});
+    add('text', {x:cx, y:cy + d*0.30, 'text-anchor':'middle', 'font-size':d*0.20,
+                 fill:'#c9c9c9', 'font-weight':'bold'}, '+');
+    pad(0, cy, true); pad(w, cy, false);
+  }
+  // ---- 导线 ----
+  else if (kind === 'wire') {
+    add('line', {x1:0, y1:cy, x2:w, y2:cy, stroke:'#c94f4f',
+                 'stroke-width':Math.max(3, h*0.24), 'stroke-linecap':'round'});
+  }
+  // ---- 兜底 ----
+  else {
+    const bw = w*0.8, bh = Math.min(h*0.6, pitch*0.6);
+    add('rect', {x:cx-bw/2, y:cy-bh/2, width:bw, height:bh, rx:2,
+                 fill:FILL, stroke:EDGE, 'stroke-width':EW});
+    pad(0, cy, true); pad(w, cy, false);
+  }
+
   return svg;
 }
-// ===== 添加元件 =====
+
+// ===== 位号 / 参数（嘉立创风格）=====
+const REF_PREFIX = {
+  res:'R', resv:'R', capc:'C', cape:'C', capep:'C', diode:'D', led2:'LED',
+  led:'LED', npn:'Q', pnp:'Q', dip:'U', dip14:'U', sw3:'SW', sw:'SW', jump:'J', bridge:'J', ledc:'LED',
+  to92:'Q', to220:'Q', pot:'RP', xtal:'Y', buzz:'B', term:'P', pin:'P', wire:'W'
+};
+const DEFAULT_VAL = {
+  'res-h':'10k', 'cap3':'104', 'cape2':'10uF', 'diode':'1N4148', 'led2':'红',
+  'npn':'8050', 'pnp':'8550', 'ne555':'NE555', 'dip14x':'DIP-14', 'dip16x':'DIP-16',
+  'sw3':'轻触', 'jump2':'短接', 'jump3':'短接', 'jump4':'短接', 'bridge':'连焊', 'led-r':'红', 'led-g':'绿', 'led-b':'蓝'
+};
+
+function nextRef(prefix) {
+  const used = new Set();
+  [...layer.querySelectorAll('.comp')].forEach(function(e){ if (e.dataset.ref) used.add(e.dataset.ref); });
+  const base = prefix.replace(/[0-9]+$/, '');
+  let n = 1;
+  while (used.has(base + n)) n++;
+  return base + n;
+}
+
+function renderLabel(el) {
+  const old = el.querySelector('.lbl');
+  if (old) old.remove();
+  if (!el.dataset.ref) return;
+  const d = document.createElement('div');
+  d.className = 'lbl';
+  d.textContent = el.dataset.ref + (el.dataset.val ? ' ' + el.dataset.val : '');
+  // 标签跟着元件转，但永远不倒着显示：
+  // 0°/180° 放在元件下方横着写；90°/270° 放在左边竖着写
+  const rot = (parseInt(el.dataset.rot) || 0) % 360;
+  const ww = parseFloat(el.style.width) || 0;
+  const hh = parseFloat(el.style.height) || 0;
+  const off = Math.min(ww, hh) / 2 + 9;      // 离本体的距离（用短边算，转完也一样远）
+  const vertical = (rot === 90 || rot === 270);
+  const labelRot = vertical ? 90 : 0;        // 竖放时文字也跟着竖，但不倒过来
+  d.style.position = 'absolute';
+  d.style.left = '50%';
+  d.style.top = '50%';
+  d.style.textAlign = 'center';
+  d.style.transformOrigin = 'center';
+  d.style.transform = 'translate(-50%,-50%) rotate(' + labelRot + 'deg) translateY(' + off + 'px)';
+  el.appendChild(d);
+}
+
+function showProps(el) {
+  const box = document.getElementById('props');
+  if (!box) return;
+  if (!el) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  document.getElementById('pRef').value = el.dataset.ref || '';
+  document.getElementById('pVal').value = el.dataset.val || '';
+  const p = PARTS[el.dataset.type];
+  document.getElementById('pType').textContent = '类型：' + (p ? p.name : el.dataset.type)
+    + '　跨 ' + (p ? p.span + 1 : '?') + ' 孔';
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  const pRefI = document.getElementById('pRef');
+  const pValI = document.getElementById('pVal');
+  if (pRefI) pRefI.addEventListener('input', function() {
+    if (!selected) return;
+    selected.dataset.ref = pRefI.value.trim();
+    renderLabel(selected);
+  });
+  if (pValI) pValI.addEventListener('input', function() {
+    if (!selected) return;
+    selected.dataset.val = pValI.value.trim();
+    renderLabel(selected);
+  });
+  // 改完（失焦）才记一步撤销，避免每敲一个字都存一份
+  if (pRefI) pRefI.addEventListener('change', function(){ if (selected) recordStep(); });
+  if (pValI) pValI.addEventListener('change', function(){ if (selected) recordStep(); });
+});
+// ===== 撤销 / 重做 / 保存 / 打开 / 复制 =====
+let hist = [], hi = -1, restoring = false;
+const MAXH = 100;
+const LSKEY = 'weldboard-layout-v1';
+
+function snapshot() {
+  return [...layer.querySelectorAll('.comp')].map(el => ({
+    t: el.dataset.type,
+    l: Math.round(parseFloat(el.style.left) * 10) / 10,
+    p: Math.round(parseFloat(el.style.top) * 10) / 10,
+    r: parseInt(el.dataset.rot) || 0,
+    f: el.dataset.flip === '1' ? 1 : 0,
+    ref: el.dataset.ref || '',
+    val: el.dataset.val || ''
+  }));
+}
+function pushHist() {
+  const s = JSON.stringify(snapshot());
+  if (hi >= 0 && hist[hi] === s) return;
+  hist = hist.slice(0, hi + 1);
+  hist.push(s);
+  if (hist.length > MAXH) hist.shift();
+  hi = hist.length - 1;
+  autosave();
+  syncHistButtons();
+}
+function recordStep() { if (!restoring) pushHist(); }
+
+function restore(list) {
+  restoring = true;
+  layer.innerHTML = '';
+  select(null);
+  list.forEach(o => {
+    const el = addPart(o.t);
+    if (!el) return;
+    el.dataset.rot = o.r;
+    el.dataset.flip = o.f ? '1' : '0';
+    el.dataset.ref = o.ref || '';
+    el.dataset.val = o.val || '';
+    layoutPart(el);
+    el.style.left = o.l + 'px';
+    el.style.top  = o.p + 'px';
+  });
+  restoring = false;
+  select(null);
+}
+function applyHist(i) {
+  if (i < 0 || i >= hist.length) return;
+  hi = i;
+  restore(JSON.parse(hist[hi]));
+  syncHistButtons();
+}
+// 撤销/重做按钮的可点状态
+function syncHistButtons() {
+  const u = document.getElementById('btnUndo');
+  const r = document.getElementById('btnRedo');
+  if (u) u.disabled = hi <= 0;
+  if (r) r.disabled = hi >= hist.length - 1;
+}
+
+function autosave() {
+  try { localStorage.setItem(LSKEY, JSON.stringify(snapshot())); } catch(e){}
+}
+function exportJSON() {
+  const data = JSON.stringify({ v: 1, items: snapshot() }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = '焊接板布局-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function importJSON() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.onchange = () => {
+    const file = inp.files[0];
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const o = JSON.parse(rd.result);
+        restore(o.items || []);
+        pushHist();
+      } catch (e) { alert('文件读不出来，可能不是本工具保存的布局。'); }
+    };
+    rd.readAsText(file);
+  };
+  inp.click();
+}
+function duplicateSel() {
+  if (!selected) return;
+  const el = addPart(selected.dataset.type);
+  if (!el) return;
+  el.dataset.rot = parseInt(selected.dataset.rot) || 0;
+  layoutPart(el);
+  el.style.left = (parseFloat(selected.style.left) + G.pitchX) + 'px';
+  el.style.top  = (parseFloat(selected.style.top)  + G.pitchY) + 'px';
+  select(el);
+  recordStep();
+}
 let zTop = 10;
+// 新元件放在视口正中间的空位上（被占了就顺延）
+function spawnSpot(w, h) {
+  const st = (typeof stageEl !== 'undefined' && stageEl) ? stageEl.getBoundingClientRect()
+                                                        : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const wr = wrap.getBoundingClientRect();
+  const vx = (st.left + st.width / 2 - wr.left) / SCALE;
+  const vy = (st.top + st.height / 2 - wr.top) / SCALE;
+  let c0 = Math.round((vx - G.col1x) / G.pitchX) + 1;
+  let r0 = Math.round((vy - G.row1y) / G.pitchY) + 1;
+  // 视口中心不在孔区（比如正看着页头）→ 退回板子正中间
+  if (c0 < 1 || c0 > G.cols) c0 = Math.round((G.cols + 1) / 2);
+  if (r0 < 1 || r0 > G.rows) r0 = Math.round((G.rows + 1) / 2);
+
+  // 已放元件的外框（按矩形判重叠，多孔元件才不会挤在一起）
+  const others = [...layer.querySelectorAll('.comp')].map(function (o) {
+    const ow = parseFloat(o.style.width) || 0;
+    const oh = parseFloat(o.style.height) || 0;
+    const ol = parseFloat(o.style.left) || 0;
+    const ot = parseFloat(o.style.top) || 0;
+    return { l: ol, t: ot, r: ol + ow, b: ot + oh };
+  });
+  const halfW = w / 2;
+  const M = 3;   // 留一点缝
+  // 从中心向外一圈圈找空位
+  const offs = [];
+  for (let dr = -7; dr <= 7; dr++) for (let dc = -9; dc <= 9; dc++) offs.push([dc, dr]);
+  offs.sort(function (a, b) { return (a[0]*a[0] + a[1]*a[1]) - (b[0]*b[0] + b[1]*b[1]); });
+  for (let n = 0; n < offs.length; n++) {
+    const cc = c0 + offs[n][0];
+    const rr = r0 + offs[n][1];
+    if (cc < 1 || cc > G.cols || rr < 1 || rr > G.rows) continue;
+    const cx = hx(cc) + halfW;
+    const cy = hy(rr);
+    const L = cx - halfW, T = cy - h / 2, R = cx + halfW, B = cy + h / 2;
+    let busy = false;
+    for (let i = 0; i < others.length; i++) {
+      const o2 = others[i];
+      if (L < o2.r + M && R > o2.l - M && T < o2.b + M && B > o2.t - M) { busy = true; break; }
+    }
+    if (!busy) return { x: L, y: T };
+  }
+  return { x: hx(c0), y: hy(r0) - h / 2 };
+}
+
 function addPart(type) {
   const p = PARTS[type];
   if (!p) return;
@@ -439,10 +806,18 @@ function addPart(type) {
   el.dataset.type = type;
   el.style.width  = (p.span * G.pitchX) + 'px';
   el.style.height = Math.max(p.hmm * (G.pitchY/2.54), G.pitchY * 0.6) + 'px';
-  el.style.left = hx(6) + 'px';
-  el.style.top  = (hy(6) - parseFloat(el.style.height)/2) + 'px';
+  const sp = spawnSpot(parseFloat(el.style.width), parseFloat(el.style.height));
+  el.style.left = sp.x + 'px';
+  el.style.top  = sp.y + 'px';
   el.style.zIndex = ++zTop;
   el.dataset.rot = 0;
+  el.dataset.flip = '0';
+  // 连焊和短接线不需要位号
+  if (p.kind !== 'jump' && p.kind !== 'bridge') {
+    const pre = REF_PREFIX[p.kind] || 'X';
+    el.dataset.ref = nextRef(pre);
+    el.dataset.val = DEFAULT_VAL[type] || '';
+  }
   layer.appendChild(el);
   layoutPart(el);          // 统一走 layoutPart 出图，保证旋转前后一致
   bindDrag(el);
@@ -491,6 +866,7 @@ document.addEventListener('mouseup', () => {
       el.style.left = Math.round((x0 - G.col1x) / G.pitchX) * G.pitchX + G.col1x + 'px';
     }
     placeTools();
+    recordStep();
   }
   drag = null;
 });
@@ -589,6 +965,7 @@ wrap.addEventListener('touchend', function(e) {
       if (vert) el.style.top  = Math.round((y0 - G.row1y) / G.pitchY) * G.pitchY + G.row1y + 'px';
       else      el.style.left = Math.round((x0 - G.col1x) / G.pitchX) * G.pitchX + G.col1x + 'px';
       placeTools();
+      recordStep();
     }
     tPan = null; tPinch = null; tDragging = null;
   }
@@ -614,7 +991,9 @@ function layoutPart(el) {
   const thickY = Math.max(p.hmm * (G.pitchY/2.54), G.pitchY*0.6);
 
   const w = vert ? thickX : spanH;
-  const h = vert ? spanV : thickY;
+  const twoRow = (p.kind === 'dip' || p.kind === 'dip14');   // 上下两排脚
+  let h = vert ? spanV : thickY;
+  if (twoRow && !vert) h = Math.round(h / G.pitchY) * G.pitchY;  // 高度取整格，两排脚才都落在孔上
   el.style.width  = w + 'px';
   el.style.height = h + 'px';
 
@@ -631,12 +1010,18 @@ function layoutPart(el) {
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.style.overflow = 'visible';
   const g = document.createElementNS(ns, 'g');
+  const fX = (el.dataset.flip === '1') ? -1 : 1;   // 镜像翻转
   if (vert) {
-    const sc = spanV / iw;   // 横向长度 → 纵向跨距
+    const sc = (spanV / iw) * fX;   // 横向长度 → 纵向跨距
     g.setAttribute('transform',
-      `translate(${w/2} ${h/2}) rotate(90) scale(${sc} ${w/ih}) translate(${-iw/2} ${-ih/2})`);
+      `translate(${w/2} ${h/2}) rotate(${r}) scale(${sc} ${w/ih}) translate(${-iw/2} ${-ih/2})`);
+  } else if (r === 180) {
+    // 水平但倒过来：真的转 180，两端脚位互换
+    const sc = (spanH / iw) * fX;
+    g.setAttribute('transform',
+      `translate(${w/2} ${h/2}) rotate(180) scale(${sc} ${h/ih}) translate(${-iw/2} ${-ih/2})`);
   } else {
-    const sc = spanH / iw;
+    const sc = (spanH / iw) * fX;
     g.setAttribute('transform',
       `translate(${w/2} ${h/2}) scale(${sc} ${h/ih}) translate(${-iw/2} ${-ih/2})`);
   }
@@ -651,17 +1036,32 @@ function layoutPart(el) {
     y = Math.round((cy0 - h/2 - G.row1y) / G.pitchY) * G.pitchY + G.row1y;
   } else {
     x = Math.round((cx0 - w/2 - G.col1x) / G.pitchX) * G.pitchX + G.col1x;
-    y = Math.round((cy0 - G.row1y) / G.pitchY) * G.pitchY + G.row1y - h/2;
+    if (twoRow) {
+      // 两排脚的元件：按上边缘对孔，下边缘自然也落在整行上
+      y = Math.round((cy0 - h/2 - G.row1y) / G.pitchY) * G.pitchY + G.row1y;
+    } else {
+      y = Math.round((cy0 - G.row1y) / G.pitchY) * G.pitchY + G.row1y - h/2;
+    }
   }
   el.style.left = x + 'px';
   el.style.top  = y + 'px';
+  renderLabel(el);
   placeTools();
 }
 
 function rotateSel() {
   if (!selected) return;
+  // 四向：0 → 90 → 180 → 270
   selected.dataset.rot = ((parseInt(selected.dataset.rot) || 0) + 90) % 360;
   layoutPart(selected);
+  recordStep();
+}
+// 镜像翻转（左右翻）
+function flipSel() {
+  if (!selected) return;
+  selected.dataset.flip = (selected.dataset.flip === '1') ? '0' : '1';
+  layoutPart(selected);
+  recordStep();
 }
 // ===== 选中与工具按钮 =====
 function select(el) {
@@ -669,6 +1069,7 @@ function select(el) {
   selected = el;
   if (el) { el.classList.add('sel'); placeTools(); }
   else { tools.style.display = 'none'; }
+  showProps(el);
 }
 function placeTools() {
   if (!selected) { tools.style.display = 'none'; return; }
@@ -683,18 +1084,96 @@ function placeTools() {
   tools.appendChild(rot);
   const del = document.createElement('button');
   del.textContent = '删除';
-  del.onclick = () => { selected.remove(); select(null); };
+  del.onclick = () => { selected.remove(); select(null); recordStep(); };
   tools.appendChild(del);
 }
 
 // ===== 左侧点选 =====
 document.querySelectorAll('.part').forEach(p => {
-  p.addEventListener('click', () => addPart(p.dataset.part));
+  p.addEventListener('click', () => { addPart(p.dataset.part); recordStep(); });
 });
 
 // ===== 工具栏 =====
-document.getElementById('btnDel').onclick = () => { if (selected) { selected.remove(); select(null); } };
-document.getElementById('btnClear').onclick = () => { layer.innerHTML = ''; select(null); };
+document.getElementById('btnDel').onclick = () => { if (selected) { selected.remove(); select(null); recordStep(); } };
+document.getElementById('btnClear').onclick = () => { layer.innerHTML = ''; select(null); recordStep(); };
+document.getElementById('btnUndo').onclick = () => applyHist(hi - 1);
+document.getElementById('btnRedo').onclick = () => applyHist(hi + 1);
+document.getElementById('btnDup').onclick = () => duplicateSel();
+document.getElementById('btnFlip').onclick = () => flipSel();
+document.getElementById('btnSave').onclick = () => exportJSON();
+document.getElementById('btnOpen').onclick = () => importJSON();
+
+// ===== 计时器 =====
+(function () {
+  const disp = document.getElementById('timerDisp');
+  const inp = document.getElementById('timerMin');
+  const btn = document.getElementById('btnTimerReset');
+  if (!disp) return;
+
+  let running = false, elapsed = 0, last = 0, limit = 0, tick = null;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h > 0 ? (h + ':' + pad(m) + ':' + pad(s)) : (pad(m) + ':' + pad(s));
+  }
+  function paint() {
+    if (limit > 0) {
+      const left = limit - elapsed;
+      if (left <= 0) { disp.textContent = '时间到'; disp.style.color = '#ff4d4d'; }
+      else {
+        disp.textContent = fmt(left);
+        disp.style.color = left <= 60 ? '#ff5a5a' : (left <= 300 ? '#ff9d3d' : (running ? '#7ee2a8' : '#cfd8e3'));
+      }
+    } else {
+      disp.textContent = fmt(elapsed);
+      disp.style.color = running ? '#7ee2a8' : '#cfd8e3';
+    }
+  }
+  function start() {
+    if (running) return;
+    running = true;
+    last = Date.now();
+    disp.classList.add('on');
+    if (tick) clearInterval(tick);
+    tick = setInterval(function () {
+      const now = Date.now();
+      elapsed += (now - last) / 1000;
+      last = now;
+      paint();
+    }, 200);
+    paint();
+  }
+  function stop() {
+    running = false;
+    if (tick) { clearInterval(tick); tick = null; }
+    disp.classList.remove('on');
+    paint();
+  }
+  disp.onclick = function () { if (running) stop(); else start(); };
+  if (btn) btn.onclick = function () { stop(); elapsed = 0; paint(); };
+  if (inp) inp.onchange = function () {
+    limit = Math.max(0, Math.min(300, parseInt(inp.value, 10) || 0)) * 60;
+    paint();
+  };
+  paint();
+})();
+
+// ===== 左栏收起 / 展开 =====
+(function(){
+  const btn = document.getElementById('btnSide');
+  if (!btn) return;
+  const KEY = 'weldboard-side-hidden';
+  function setSide(hidden) {
+    document.body.classList.toggle('side-hidden', hidden);
+    btn.textContent = hidden ? '▶' : '◀';
+    btn.title = hidden ? '展开元件栏' : '收起元件栏';
+    try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch(e){}
+  }
+  btn.onclick = () => setSide(!document.body.classList.contains('side-hidden'));
+  try { if (localStorage.getItem(KEY) === '1') setSide(true); } catch(e){}
+})();
 document.getElementById('btnShot').onclick = async () => {
   // 用 SVG foreignObject 把整块（图 + 元件）导出 PNG
   const W = boardImg.naturalWidth, H = boardImg.naturalHeight;
@@ -733,11 +1212,28 @@ document.getElementById('btnShot').onclick = async () => {
 
 // 键盘
 document.addEventListener('keydown', e => {
+  // 正在输入框里打字时，不要触发删除/旋转/移动
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+
+  // 撤销 / 重做 / 复制 / 保存（不需要先选中元件）
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { applyHist(hi - 1); e.preventDefault(); return; }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) { applyHist(hi + 1); e.preventDefault(); return; }
+    if (k === 'd') { duplicateSel(); e.preventDefault(); return; }
+    if (k === 's') { exportJSON(); e.preventDefault(); return; }
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (!selected) return;
+    selected.remove(); select(null); recordStep(); e.preventDefault(); return;
+  }
+
   if (!selected) return;
   const step = e.shiftKey ? G.pitchX : G.pitchX * SNAP;
   let x = parseFloat(selected.style.left), y = parseFloat(selected.style.top);
-  if (e.key === 'Delete' || e.key === 'Backspace') { selected.remove(); select(null); e.preventDefault(); return; }
   if (e.code === 'Space' || e.key === ' ') { rotateSel(); e.preventDefault(); return; }
+  if (e.key === 'f' || e.key === 'F') { flipSel(); e.preventDefault(); return; }
   if (e.key === 'ArrowLeft')  x -= step;
   if (e.key === 'ArrowRight') x += step;
   if (e.key === 'ArrowUp')    y -= step;
@@ -806,6 +1302,7 @@ if (location.search.includes('demo')) {
       PARTS[id] = { name:'短接线' + n, wmm:(n-1)*2.54, hmm:2.0, span:n-1, kind:'jump' };
     }
     addPart(id);
+    recordStep();
   };
 })();
 // 缩放后把多出来的宽度/高度补成外边距，否则滚动条只认原始尺寸
@@ -907,25 +1404,49 @@ if (location.search.includes('cal')) {
   });
 }
 // ===== 手机方向盘：点一下，选中元件挪一格 =====
-(function(){
+function initDpad(){
   const dp = document.getElementById('dpad');
   if (!dp) return;
   dp.querySelectorAll('button').forEach(function(b){
     b.addEventListener('click', function(ev){
       ev.preventDefault();
       if (!selected) return;
-      const dx = parseFloat(b.dataset.dx) * G.pitchX;
-      const dy = parseFloat(b.dataset.dy) * G.pitchY;
+      const dx = parseFloat(b.dataset.dx) * G.pitchX * 0.5;
+      const dy = parseFloat(b.dataset.dy) * G.pitchY * 0.5;
       selected.style.left = (parseFloat(selected.style.left) + dx) + 'px';
       selected.style.top  = (parseFloat(selected.style.top)  + dy) + 'px';
       placeTools();
+      recordStep();
     });
   });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDpad);
+} else {
+  initDpad();
+}
+
+// ===== 启动：恢复上次的布局（刷新不丢）=====
+(function initLayout(){
+  const demoMode = /(\?|&)(demo|cal|grid)/.test(location.search);
+  try {
+    const saved = localStorage.getItem(LSKEY);
+    if (saved && !demoMode) {
+      const items = JSON.parse(saved);
+      if (Array.isArray(items) && items.length) restore(items);
+    }
+  } catch (e) { /* 存档坏了就当没有 */ }
+  pushHist();
 })();</script>
 <div id="dpad">
   <button class="b-up"    data-dx="0"  data-dy="-1">↑</button>
   <button class="b-left"  data-dx="-1" data-dy="0">←</button>
   <button class="b-right" data-dx="1"  data-dy="0">→</button>
   <button class="b-down"  data-dx="0"  data-dy="1">↓</button>
+</div><div id="props">
+  <div class="t">元件属性</div>
+  <label><span>位号</span><input id="pRef" type="text" autocomplete="off"></label>
+  <label><span>参数</span><input id="pVal" type="text" autocomplete="off"></label>
+  <div class="type" id="pType"></div>
 </div></body>
 </html>

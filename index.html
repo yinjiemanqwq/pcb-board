@@ -54,7 +54,19 @@
     #hint { display:none; }
   }
 </style>
-</head>
+<style>
+/* 手机端方向盘 */
+#dpad { display:none; position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+        z-index:10000; grid-template-columns:repeat(3,50px); grid-template-rows:repeat(3,50px); gap:3px; }
+#dpad button { width:50px; height:50px; border-radius:10px; font-size:21px; padding:0;
+               background:#3a424b; border:1px solid #57616c; color:#e8eaed; touch-action:manipulation; }
+#dpad button:active { background:#55616e; }
+#dpad .b-up    { grid-column:2; grid-row:1; }
+#dpad .b-left  { grid-column:1; grid-row:2; }
+#dpad .b-right { grid-column:3; grid-row:2; }
+#dpad .b-down  { grid-column:2; grid-row:3; }
+@media (pointer: coarse), (max-width: 900px) { #dpad { display:grid; } }
+</style></head>
 <body>
 
 <div id="palette">
@@ -893,6 +905,27 @@ if (location.search.includes('cal')) {
     }
     drawGrid();
   });
-}</script>
-</body>
+}
+// ===== 手机方向盘：点一下，选中元件挪一格 =====
+(function(){
+  const dp = document.getElementById('dpad');
+  if (!dp) return;
+  dp.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.preventDefault();
+      if (!selected) return;
+      const dx = parseFloat(b.dataset.dx) * G.pitchX;
+      const dy = parseFloat(b.dataset.dy) * G.pitchY;
+      selected.style.left = (parseFloat(selected.style.left) + dx) + 'px';
+      selected.style.top  = (parseFloat(selected.style.top)  + dy) + 'px';
+      placeTools();
+    });
+  });
+})();</script>
+<div id="dpad">
+  <button class="b-up"    data-dx="0"  data-dy="-1">↑</button>
+  <button class="b-left"  data-dx="-1" data-dy="0">←</button>
+  <button class="b-right" data-dx="1"  data-dy="0">→</button>
+  <button class="b-down"  data-dx="0"  data-dy="1">↓</button>
+</div></body>
 </html>

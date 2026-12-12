@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局 v17</title>
+<title>焊接板布局 v18</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
@@ -204,7 +204,15 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 .part .sw{ transform:scale(.85); transform-origin:left center; margin-right:4px; }
 #palette #jumpN{ width:44px !important; padding:2px 3px; }
 #palette #jumpAdd{ font-size:11px; padding:3px 6px; }
-#palette > div{ gap:4px !important; margin-top:3px !important; }</style></head>
+#palette > div{ gap:4px !important; margin-top:3px !important; }
+/* ===== 左栏元件区再小一档 ===== */
+#palette{ width:126px; padding:6px 5px; }
+#palette h3{ font-size:9.5px; letter-spacing:.08em; margin:8px 2px 3px; }
+.part{ padding:4px 6px; font-size:10.5px; margin-bottom:2px; border-radius:5px; gap:4px; }
+.part .sw{ transform:scale(.72); transform-origin:left center; margin-right:2px; }
+#palette #jumpN{ width:38px !important; padding:2px 2px; font-size:10px; }
+#palette #jumpAdd{ font-size:10px; padding:2px 5px; }
+#palette > div{ gap:3px !important; margin-top:2px !important; }</style></head>
 <body>
 
 <div id="palette">
@@ -238,7 +246,7 @@ button.danger:hover{ background:#512c2c; color:#fff; }
   <div id="bar">
     <button id="btnSide" title="收起元件栏">◀</button>
     <span id="brand">焊接板布局</span>
-    <span id="ver" title="当前版本 v17 · 2026-12-13">v17</span>
+    <span id="ver" title="当前版本 v18 · 2026-12-13">v18</span>
     <div class="grp">
       <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
       <button id="btnRedo" title="重做 Ctrl+Y">重做</button>

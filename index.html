@@ -3,11 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>焊接板布局 v18</title>
+<title>焊接板布局 v21</title>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#22262a; font-family:"Microsoft YaHei",sans-serif; color:#e8eaed;
-         display:flex; height:100vh; overflow:hidden; }
+         height:100vh; overflow:hidden;
+         display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto 1fr;
+         grid-template-areas: "bar bar" "palette stage"; }
 
   /* 左侧元件栏 */
   #palette { width:172px; flex:none; background:#2c3238; border-right:1px solid #3d444b;
@@ -212,8 +214,66 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 .part .sw{ transform:scale(.72); transform-origin:left center; margin-right:2px; }
 #palette #jumpN{ width:38px !important; padding:2px 2px; font-size:10px; }
 #palette #jumpAdd{ font-size:10px; padding:2px 5px; }
-#palette > div{ gap:3px !important; margin-top:2px !important; }</style></head>
+#palette > div{ gap:3px !important; margin-top:2px !important; }
+/* ===== 左栏再窄一档 ===== */
+#palette{ width:114px; padding:6px 4px; }
+#palette h3{ font-size:9px; letter-spacing:.06em; margin:7px 2px 3px; }
+.part{ padding:3px 4px; font-size:9.5px; margin-bottom:2px; border-radius:4px; gap:2px;
+       overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+/* 图标缩放后布局宽度还在，用负边距补回来，给文字让位 */
+.part .sw{ transform:scale(.5); transform-origin:left center; margin-right:-15px; }
+#palette #jumpN{ width:32px !important; padding:1px 2px; font-size:9px; }
+#palette #jumpAdd{ font-size:9px; padding:2px 3px; }
+#palette > div{ gap:2px !important; margin-top:2px !important; }
+/* ===== 左栏再窄：去掉边框留白，字号 9px，宽度 100px ===== */
+#palette{ width:100px; padding:5px 3px; }
+#palette h3{ font-size:8.5px; letter-spacing:.04em; margin:6px 1px 2px; }
+.part{ padding:3px 3px; font-size:9px; margin-bottom:2px; border-radius:4px; gap:1px;
+       overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.part .sw{ transform:scale(.45); transform-origin:left center; margin-right:-17px; }
+#palette #jumpN{ width:28px !important; padding:1px 2px; font-size:9px; }
+#palette #jumpAdd{ font-size:9px; padding:2px 2px; }
+#palette > div{ gap:2px !important; margin-top:2px !important; }
+/* ===== 布局：顶栏横跨整屏，左栏和画布在下面 ===== */
+#bar{ grid-area:bar; width:100%; }
+#palette{ grid-area:palette; }
+#main{ grid-area:stage; min-width:0; min-height:0; overflow:hidden;
+       display:flex; flex-direction:column; }
+#stage{ flex:1 1 auto; min-height:0; overflow:auto; }</style></head>
 <body>
+  <div id="bar">
+    <button id="btnSide" title="收起元件栏">◀</button>
+    <span id="brand">焊接板布局</span>
+    <span id="ver" title="当前版本 v21 · 2026-12-13">v21</span>
+    <div class="grp">
+      <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
+      <button id="btnRedo" title="重做 Ctrl+Y">重做</button>
+    </div>
+    <div class="grp">
+      <button id="btnDup" title="复制选中 Ctrl+D">复制</button>
+      <button id="btnFlip" title="左右镜像翻转 F">镜像</button>
+      <button id="btnDel" title="删除选中 Delete">删除</button>
+    </div>
+    <div class="grp">
+      <button id="btnSave" title="保存为 JSON 文件">保存</button>
+      <button id="btnOpen" title="打开布局文件">打开</button>
+    </div>
+    <div class="grp">
+      <button id="btnSound" title="点一下关掉音效">音效</button>
+    </div>
+    <div class="grp timer-grp">
+      <span id="timerDisp" title="点一下开始 / 再点暂停">00:00</span>
+      <input id="timerMin" type="number" min="0" max="300" placeholder="限时" title="限时多少分钟，留空=正计时">
+      <button id="btnTimerReset" title="归零">归零</button>
+    </div>
+    <div class="grp">
+      
+    </div>
+    <label class="chk"><input type="checkbox" id="chkGrid"> 网格</label>
+    <button id="btnClear" class="danger">清空</button>
+    <span id="hint">空格旋转 · Delete 删除 · Ctrl+Z 撤销 · 滚轮缩放 · 中键平移</span>
+  </div>
+
 
 <div id="palette">
   <h3>电阻</h3>
@@ -243,38 +303,6 @@ button.danger:hover{ background:#512c2c; color:#fff; }
 </div>
 
 <div id="main">
-  <div id="bar">
-    <button id="btnSide" title="收起元件栏">◀</button>
-    <span id="brand">焊接板布局</span>
-    <span id="ver" title="当前版本 v18 · 2026-12-13">v18</span>
-    <div class="grp">
-      <button id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
-      <button id="btnRedo" title="重做 Ctrl+Y">重做</button>
-    </div>
-    <div class="grp">
-      <button id="btnDup" title="复制选中 Ctrl+D">复制</button>
-      <button id="btnFlip" title="左右镜像翻转 F">镜像</button>
-      <button id="btnDel" title="删除选中 Delete">删除</button>
-    </div>
-    <div class="grp">
-      <button id="btnSave" title="保存为 JSON 文件">保存</button>
-      <button id="btnOpen" title="打开布局文件">打开</button>
-    </div>
-    <div class="grp">
-      <button id="btnSound" title="点一下关掉音效">音效</button>
-    </div>
-    <div class="grp timer-grp">
-      <span id="timerDisp" title="点一下开始 / 再点暂停">00:00</span>
-      <input id="timerMin" type="number" min="0" max="300" placeholder="限时" title="限时多少分钟，留空=正计时">
-      <button id="btnTimerReset" title="归零">归零</button>
-    </div>
-    <div class="grp">
-      
-    </div>
-    <label class="chk"><input type="checkbox" id="chkGrid"> 网格</label>
-    <button id="btnClear" class="danger">清空</button>
-    <span id="hint">空格旋转 · Delete 删除 · Ctrl+Z 撤销 · 滚轮缩放 · 中键平移</span>
-  </div>
   <div id="stage">
     <div id="canvasWrap">
       <img id="boardImg" src="board.jpg" alt="板子">
@@ -1372,6 +1400,20 @@ window.addEventListener('resize', function(){
   if (fitTimer) clearTimeout(fitTimer);
   fitTimer = setTimeout(fitBoard, 200);
 });
+// 关键：手机上底板图可能还没下载完，这时量不到尺寸，适配会被跳过。
+// 这里一直轮询到图片就绪再适配，最多等 12 秒。
+(function waitBoardReady(){
+  if (boardImg.complete && boardImg.naturalWidth > 0) { setTimeout(fitBoard, 60); return; }
+  let n = 0;
+  const id = setInterval(function(){
+    if (boardImg.complete && boardImg.naturalWidth > 0) {
+      clearInterval(id);
+      fitBoard();
+    } else if (++n > 120) {
+      clearInterval(id);
+    }
+  }, 100);
+})();
 stageEl.addEventListener('wheel', function(e) {
   if (!e.ctrlKey && !e.shiftKey && !e.altKey) {
     // 普通滚轮也缩放（滚轮上下 = 放大缩小）
